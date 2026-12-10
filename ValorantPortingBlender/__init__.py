@@ -1061,7 +1061,80 @@ def _is_first_person(holder):
     return holder is not None and (holder.name.upper().startswith("FP_") or "Camera" in holder.data.bones)
 
 
-def align_weapon_view(child, holder):
+def _bone_head_world(obj, name):
+    bone = obj.pose.bones.get(name) if obj is not None else None
+    return (obj.matrix_world @ bone.head) if bone is not None else None
+
+
+def _bone_tail_world(obj, name):
+    bone = obj.pose.bones.get(name) if obj is not None else None
+    return (obj.matrix_world @ bone.tail) if bone is not None else None
+
+
+def _first_present(obj, names):
+    for name in names:
+        if obj.pose.bones.get(name) is not None:
+            return name
+    return None
+
+
+def _nearest_hand_contact(holder, point, side):
+    """Closest hand bone to a weapon landmark. Wrists are ~10 cm from the grip on this rig, so the fingers/palm are
+    what decides whether the hand is actually on the weapon (measured, not assumed)."""
+    candidates = [f"{side}_Middle1", f"{side}_Index1", f"{side}_Ring1", f"{side}_Callus_Pad1",
+                  f"{side}_Hand", f"{side}_Palm_Fold"]
+    best = (float("inf"), None)
+    for name in candidates:
+        position = _bone_head_world(holder, name)
+        if position is not None:
+            distance = (point - position).length
+            if distance < best[0]:
+                best = (distance, name)
+    return best
+
+
+def weapon_contact_report(child, holder, view):
+    """Numeric acceptance check shared by the add-on and tests/calibration/measure_weapon.py."""
+    if child is None or holder is None:
+        return None
+    root = _bone_head_world(child, "Root") or _bone_head_world(child, "Skeleton")
+    muzzle = _bone_head_world(child, "Muzzle")
+    trigger = _bone_head_world(child, "Trigger")
+    left_target = _bone_head_world(child, "Left_Hand_Target") or _bone_head_world(child, "Left_Hand_TargetSocket")
+    if root is None or muzzle is None:
+        return None
+    if view == "FP":
+        camera = next((o for o in bpy.data.objects if o.type == 'CAMERA' and o.name == "1st person camera"), None)
+        if camera is not None:
+            forward = camera.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+        else:
+            camera_bone = holder.pose.bones.get("Camera")
+            forward = holder.matrix_world.to_quaternion() @ (camera_bone.matrix.to_quaternion() @ Vector((0, 1, 0))) \
+                if camera_bone else Vector((1, 0, 0))
+    else:
+        # Valorant's characters face +X in armature space (the same convention the 1P camera uses)
+        forward = holder.matrix_world.to_quaternion() @ Vector((1, 0, 0))
+    barrel = (muzzle - root).normalized()
+    right = _nearest_hand_contact(holder, trigger, "R") if trigger is not None else (float("inf"), None)
+    left = _nearest_hand_contact(holder, left_target, "L") if left_target is not None else (float("inf"), None)
+    report = {
+        "view": view,
+        "gun": child.name,
+        "holder": holder.name,
+        "barrel_dot_forward": barrel.dot(forward),
+        "right_grip_m": right[0],
+        "right_bone": right[1],
+        "left_grip_m": left[0],
+        "left_bone": left[1],
+    }
+    Log.information(
+        f"VP_WEAPON_CONTACT view={view} gun={child.name} holder={holder.name} "
+        f"barrel_dot={report['barrel_dot_forward']:.4f} right_grip_m={report['right_grip_m']:.4f} "
+        f"right_bone={report['right_bone']} left_grip_m={report['left_grip_m']:.4f} left_bone={report['left_bone']}")
+    return report
+
+
+def calibrate_first_person_weapon(child, holder):
     """Data-driven 1P correction: the fixed hand rotation leaves the barrel across the view. Rotate the gun from its
     muzzle direction to the camera forward and move its grip to the right hand. This is derived from the actual bones,
     so it applies to any FP arms/gun (Tejo is only the first fixture)."""
@@ -1072,9 +1145,9 @@ def align_weapon_view(child, holder):
         return False
     constraint = constraints[0]
     bpy.context.view_layer.update()
-    root = child.matrix_world @ child.pose.bones["Root"].head if child.pose.bones.get("Root") else None
-    muzzle = child.matrix_world @ child.pose.bones["Muzzle"].head if child.pose.bones.get("Muzzle") else None
-    hand = holder.matrix_world @ holder.pose.bones["R_Hand"].head if holder.pose.bones.get("R_Hand") else None
+    root = _bone_head_world(child, "Root") or _bone_head_world(child, "Skeleton")
+    muzzle = _bone_head_world(child, "Muzzle")
+    hand = _bone_head_world(holder, "R_Hand")
     if root is None or muzzle is None or hand is None:
         return False
     camera = next((o for o in bpy.data.objects if o.type == 'CAMERA' and o.name == "1st person camera"), None)
@@ -1082,7 +1155,8 @@ def align_weapon_view(child, holder):
         forward = camera.matrix_world.to_quaternion() @ Vector((0, 0, -1))
     else:
         camera_bone = holder.pose.bones.get("Camera")
-        forward = holder.matrix_world.to_quaternion() @ (camera_bone.matrix.to_quaternion() @ Vector((0, 1, 0))) if camera_bone else Vector((1, 0, 0))
+        forward = holder.matrix_world.to_quaternion() @ (camera_bone.matrix.to_quaternion() @ Vector((0, 1, 0))) \
+            if camera_bone else Vector((1, 0, 0))
     barrel = (muzzle - root).normalized()
     if barrel.length < 0.5:
         return False
@@ -1095,13 +1169,149 @@ def align_weapon_view(child, holder):
     about_root = Matrix.Translation(root) @ rotation @ Matrix.Translation(-root)
     constraint.inverse_matrix = bone_world.inverted() @ about_root @ bone_world @ constraint.inverse_matrix
     bpy.context.view_layer.update()
-    root = child.matrix_world @ child.pose.bones["Root"].head
-    hand = holder.matrix_world @ holder.pose.bones["R_Hand"].head
+    root = _bone_head_world(child, "Root") or _bone_head_world(child, "Skeleton")
+    hand = _bone_head_world(holder, "R_Hand")
     translation = Matrix.Translation(hand - root)
     constraint.inverse_matrix = bone_world.inverted() @ translation @ bone_world @ constraint.inverse_matrix
     bpy.context.view_layer.update()
+    weapon_contact_report(child, holder, "FP")
     Log.information(f"Aligned {child.name} to the 1P camera (barrel -> view, grip -> {holder.name})")
     return True
+
+
+def _clear_weapon_ik(child, holder):
+    prefix = f"Valorant Porting {child.name}"
+    for side in ("R", "L"):
+        elbow = holder.pose.bones.get(f"{side}_Elbow") if holder is not None else None
+        if elbow is not None:
+            for constraint in [c for c in elbow.constraints if c.name.startswith(prefix)]:
+                elbow.constraints.remove(constraint)
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith(f"VP {child.name}"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+
+def _reattach_preserving_world(child, holder, bone_name):
+    desired = child.matrix_world.copy()
+    for constraint in [c for c in child.constraints if c.type == 'CHILD_OF']:
+        child.constraints.remove(constraint)
+    child.location = (0.0, 0.0, 0.0)
+    child.rotation_mode = 'QUATERNION'
+    child.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+    constraint = child.constraints.new('CHILD_OF')
+    constraint.name = "Valorant Porting attach"
+    constraint.target = holder
+    constraint.subtarget = bone_name
+    bone_world = holder.matrix_world @ holder.pose.bones[bone_name].matrix
+    constraint.inverse_matrix = bone_world.inverted() @ desired
+    return constraint
+
+
+def _make_world_target(name, collection, world):
+    empty = bpy.data.objects.new(name, None)
+    collection.objects.link(empty)
+    empty.empty_display_size = 0.02
+    empty.location = (0.0, 0.0, 0.0)
+    empty.rotation_mode = 'QUATERNION'
+    empty.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+    empty.location = world
+    return empty
+
+
+def calibrate_third_person_weapon(child, holder):
+    """3P bodies are exported without a weapon-hold pose (the hands sit at their idle position, the gun floats at the
+    weapon socket). Keep the gun on the torso-relative weapon socket and solve both arms to it: IK positions the
+    wrists, then the middle fingers are moved onto the trigger and foregrip. Generic for any rifle/pistol with a
+    trigger + left-hand landmark; falls back to the right hand only."""
+    if child is None or holder is None or child == holder or _is_first_person(holder):
+        return False
+    root_bone = child.pose.bones.get("Root") or child.pose.bones.get("Skeleton")
+    trigger_bone = child.pose.bones.get("Trigger")
+    left_bone = child.pose.bones.get("Left_Hand_Target") or child.pose.bones.get("Left_Hand_TargetSocket")
+    muzzle_bone = child.pose.bones.get("Muzzle")
+    if root_bone is None or trigger_bone is None or holder.pose.bones.get("R_Elbow") is None:
+        return False
+    bpy.context.view_layer.update()
+    socket = "MasterWeapon" if "MasterWeapon" in holder.data.bones else None
+    if socket is not None:
+        constraint = next((c for c in child.constraints if c.type == 'CHILD_OF' and c.target == holder), None)
+        if constraint is None or constraint.subtarget != socket:
+            _reattach_preserving_world(child, holder, socket)
+            bpy.context.view_layer.update()
+    _clear_weapon_ik(child, holder)
+    root = _bone_head_world(child, root_bone.name)
+    trigger = _bone_head_world(child, trigger_bone.name)
+    left_target = _bone_head_world(child, left_bone.name) if left_bone is not None else None
+    muzzle = _bone_head_world(child, muzzle_bone.name) if muzzle_bone is not None else None
+    if root is None or trigger is None:
+        return False
+    barrel = (muzzle - root).normalized() if muzzle is not None else \
+        (left_target - trigger).normalized() if left_target is not None else Vector((1, 0, 0))
+    sides = []
+    right_finger = _first_present(holder, ["R_Middle1", "R_Index1", "R_Hand", "R_Palm_Fold"])
+    if right_finger is not None:
+        sides.append({"side": "R", "contact": trigger, "desired": root, "finger": right_finger,
+                      "target_bone": root_bone.name})
+    left_finger = _first_present(holder, ["L_Middle1", "L_Index1", "L_Hand", "L_Palm_Fold"])
+    if left_target is not None and left_finger is not None and holder.pose.bones.get("L_Elbow") is not None:
+        sides.append({"side": "L", "contact": left_target, "desired": left_target - barrel * 0.10,
+                      "finger": left_finger, "target_bone": left_bone.name})
+    if not sides:
+        return False
+    collection = holder.users_collection[0] if holder.users_collection else bpy.context.scene.collection
+    for entry in sides:
+        empty = _make_world_target(f"VP {child.name} {entry['side']} wrist target", collection, entry["desired"])
+        entry["empty"] = empty
+        forearm = holder.pose.bones[f"{entry['side']}_Elbow"]
+        ik = forearm.constraints.new('IK')
+        ik.name = f"Valorant Porting {child.name} {entry['side']} hand"
+        ik.target = empty
+        ik.chain_count = 3
+        ik.use_tail = True
+        entry["ik"] = ik
+    # The hand bone is offset from the elbow tail on these rigs, so a wrist target is not reached directly. The inner
+    # loop compensates for that offset; the outer loop then moves the middle finger onto the trigger/foregrip.
+    for _ in range(6):
+        for _ in range(8):
+            bpy.context.view_layer.update()
+            for entry in sides:
+                wrist = _bone_head_world(holder, f"{entry['side']}_Hand")
+                elbow_tail = _bone_tail_world(holder, f"{entry['side']}_Elbow")
+                if wrist is not None and elbow_tail is not None:
+                    entry["empty"].location = entry["desired"] - (wrist - elbow_tail)
+        bpy.context.view_layer.update()
+        for entry in sides:
+            finger = _bone_head_world(holder, entry["finger"])
+            if finger is not None:
+                entry["desired"] = entry["desired"] + (entry["contact"] - finger)
+    bpy.context.view_layer.update()
+    # The targets follow the gun (its root/foregrip bones), so the IK holds the grip through gun animations.
+    for entry in sides:
+        world = entry["empty"].matrix_world.copy()
+        for constraint in list(entry["empty"].constraints):
+            entry["empty"].constraints.remove(constraint)
+        entry["empty"].location = (0.0, 0.0, 0.0)
+        entry["empty"].rotation_mode = 'QUATERNION'
+        entry["empty"].rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+        constraint = entry["empty"].constraints.new('CHILD_OF')
+        constraint.target = child
+        constraint.subtarget = entry["target_bone"]
+        bone_world = child.matrix_world @ child.pose.bones[entry["target_bone"]].matrix
+        constraint.inverse_matrix = bone_world.inverted() @ world
+    bpy.context.view_layer.update()
+    child["vp_tp_calibrated"] = True
+    weapon_contact_report(child, holder, "TP")
+    Log.information(f"Calibrated 3P weapon {child.name} on {holder.name} (hands IK -> grip/foregrip)")
+    return True
+
+
+def calibrate_attached_weapon(child, holder):
+    if child is None or holder is None:
+        return False
+    if _is_first_person(holder):
+        return calibrate_first_person_weapon(child, holder)
+    child["vp_needs_tp_calibration"] = True
+    return calibrate_third_person_weapon(child, holder)
 
 
 def attach_to_bone(child, holder, bone_name, socket_rotation, place):
@@ -1201,18 +1411,25 @@ def import_animation(data, armature=None, update_timeline=True):
             Log.error(f"Could not add the footprints: {e}")
         record_preset_step(armature, data, mode if base is not None else "Replace", cut_used)
     # an FP arm pose moves the hand; re-align attached 1P guns to the camera/right hand. A gun action can rotate
-    # its root too, so re-align the gun itself when it is attached to FP arms.
+    # its root too, so re-align the gun itself when it is attached to FP arms. A 3P body pose first gives the hand IK
+    # the correct hand orientation, so the gun's hand targets are solved after the first body animation.
     if action is not None:
         if _is_first_person(armature):
             for obj in bpy.data.objects:
                 attached = [c for c in obj.constraints if c.type == 'CHILD_OF' and c.target == armature]
                 if obj.type == 'ARMATURE' and obj != armature and attached:
-                    align_weapon_view(obj, armature)
+                    calibrate_first_person_weapon(obj, armature)
+        elif armature.pose.bones.get("R_Elbow") is not None and armature.pose.bones.get("R_Hand") is not None:
+            for obj in bpy.data.objects:
+                attached = [c for c in obj.constraints if c.type == 'CHILD_OF' and c.target == armature]
+                if obj.type == 'ARMATURE' and obj != armature and attached and obj.get("vp_needs_tp_calibration"):
+                    calibrate_third_person_weapon(obj, armature)
+                    obj["vp_needs_tp_calibration"] = False
         else:
             holder = next((c.target for c in armature.constraints
                            if c.type == 'CHILD_OF' and c.target is not None), None)
             if _is_first_person(holder):
-                align_weapon_view(armature, holder)
+                calibrate_first_person_weapon(armature, holder)
     return action is not None
 
 
@@ -2507,7 +2724,7 @@ def import_response(response, holder=None, use_selection=True):
     if main is not None and holder is not None:
         if import_type in ("Weapon", "Flex"):  # a flex is held like a gun
             if attach_to_bone(main, holder, WEAPON_SOCKET_BONE, WEAPON_SOCKET_ROTATION, "hand"):
-                align_weapon_view(main, holder)
+                calibrate_attached_weapon(main, holder)
         elif import_type == "GunBuddy":
             attach_to_bone(main, holder, BUDDY_SOCKET_BONE, Matrix(), "gun")
         elif import_type == "Ability":
