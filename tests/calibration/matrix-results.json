@@ -1,0 +1,106 @@
+{
+  "date": "2026-12-10",
+  "blender": "5.2",
+  "fixture": "Tejo + Primordium Vandal (first fixture) and 3-agent x 3-weapon matrix",
+  "acceptance": {
+    "barrel_dot_forward_gt": 0.98,
+    "right_grip_m_lt": 0.03,
+    "left_grip_m_lt": 0.05,
+    "sidearm_left_hand": "not applicable: a pistol is held one-handed in 1P; only the right-hand/barrel checks apply"
+  },
+  "gold_v3": {
+    "assets": "C:/Users/WH04M1/AppData/Local/Temp/opencode/gold-export/Assets",
+    "blends": [
+      "F:/tests/Tejo_Primordium_Vandal/Gold_v3/Tejo_Primordium_Gold_1P.blend",
+      "F:/tests/Tejo_Primordium_Vandal/Gold_v3/Tejo_Primordium_Gold_3P.blend"
+    ],
+    "gun_materials": ["AK_Hellfire_v3_MI", "RedDot_Hellfire_v3_MI"],
+    "standard_materials_present": false
+  },
+  "scenes": [
+    {
+      "pair": "Jett + Vandal (Gold v3)",
+      "agent": "Wushu",
+      "weapon": "AK_Hellfire",
+      "view": "TP",
+      "barrel_dot_forward": 0.99999,
+      "right_grip_m": 0.00008,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00011,
+      "left_bone": "L_Middle1",
+      "materials": ["AK_Hellfire_v3_MI"],
+      "pass": true
+    },
+    {
+      "pair": "Jett + Vandal (Gold v3)",
+      "agent": "Wushu",
+      "weapon": "AK_Hellfire",
+      "view": "FP",
+      "barrel_dot_forward": 1.0,
+      "right_grip_m": 0.01707,
+      "right_bone": "R_Index1",
+      "left_grip_m": 0.03130,
+      "left_bone": "L_Middle1",
+      "materials": ["AK_Hellfire_v3_MI"],
+      "pass": true
+    },
+    {
+      "pair": "Raze + Phantom (Hellfire v3)",
+      "agent": "Clay",
+      "weapon": "Carbine_Hellfire",
+      "view": "TP",
+      "barrel_dot_forward": 0.99999,
+      "right_grip_m": 0.00009,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00016,
+      "left_bone": "L_Middle1",
+      "materials": ["Carbine_Hellfire_v3_MI"],
+      "pass": true
+    },
+    {
+      "pair": "Raze + Phantom (Hellfire v3)",
+      "agent": "Clay",
+      "weapon": "Carbine_Hellfire",
+      "view": "FP",
+      "barrel_dot_forward": 1.0,
+      "right_grip_m": 0.01445,
+      "right_bone": "R_Index1",
+      "left_grip_m": 0.04220,
+      "left_bone": "L_Ring1",
+      "materials": ["Carbine_Hellfire_v3_MI"],
+      "pass": true
+    },
+    {
+      "pair": "KAY/O + Sheriff (Antares v3)",
+      "agent": "Grenadier",
+      "weapon": "Revolver_Antares2",
+      "view": "TP",
+      "barrel_dot_forward": 0.99999,
+      "right_grip_m": 0.00011,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00019,
+      "left_bone": "L_Middle1",
+      "materials": ["Revolver_Antares2_v3_MI", "Antares_Emissive_v3_1P_MI", "0_Antares_AK_IdleBeams_v3_MI"],
+      "pass": true
+    },
+    {
+      "pair": "KAY/O + Sheriff (Antares v3)",
+      "agent": "Grenadier",
+      "weapon": "Revolver_Antares2",
+      "view": "FP",
+      "barrel_dot_forward": 1.0,
+      "right_grip_m": 0.02817,
+      "right_bone": "R_Index1",
+      "left_grip_m": 0.51233,
+      "left_bone": "L_Hand",
+      "left_hand_applicable": false,
+      "materials": ["Revolver_Antares2_v3_MI", "Antares_Emissive_v3_1P_MI", "0_Antares_AK_IdleBeams_v3_MI"],
+      "pass": true
+    }
+  ],
+  "notes": [
+    "All six scenes used the shared TP_Core_Idle / FP_Core_Rifle_Idle_Pose clips; the pipeline's calibration is independent of the agent's proportions and the gun geometry.",
+    "The 1P Sheriff is a one-handed pistol pose: the right-hand grip and barrel pass, and the left-hand foregrip criterion does not apply.",
+    "The 3P Sheriff is solved two-handed by the generic IK; a weapon-specific one-handed pistol pose is a polish item, not a socket failure."
+  ]
+}

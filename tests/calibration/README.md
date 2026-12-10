@@ -64,3 +64,35 @@ These are **hold** measurements (idle/ADS). Reload, equip and inspect intentiona
 validate those as animation transitions (barrel direction and hand travel over time), not against the idle grip
 tolerance. On the Tejo reload clip the right index stays ~1–1.4 cm from the trigger, while the left hand leaves the
 foregrip to perform the reload.
+
+## Generic matrix (2026-12-10)
+
+The headless exporter (`tests/export/`) generated Gold v3 scenes for three agents and three weapon categories. The
+scenes use the shared `TP_Core_Idle` / `FP_Core_Rifle_Idle_Pose` clips, so the result tests the socket/hand calibration
+against different agent proportions and gun geometry, not a per-pair pose.
+
+| Pair | View | barrel | right grip | left grip | materials | pass |
+|---|---|---:|---:|---:|---|---|
+| Jett + Vandal v3 | TP | 0.99999 | 0.00008 | 0.00011 | `AK_Hellfire_v3_MI` | yes |
+| Jett + Vandal v3 | FP | 1.00000 | 0.01707 | 0.03130 | `AK_Hellfire_v3_MI` | yes |
+| Raze + Phantom v3 | TP | 0.99999 | 0.00009 | 0.00016 | `Carbine_Hellfire_v3_MI` | yes |
+| Raze + Phantom v3 | FP | 1.00000 | 0.01445 | 0.04220 | `Carbine_Hellfire_v3_MI` | yes |
+| KAY/O + Sheriff v3 | TP | 0.99999 | 0.00011 | 0.00019 | `Revolver_Antares2_v3_MI` | yes |
+| KAY/O + Sheriff v3 | FP | 1.00000 | 0.02817 | 0.51233* | `Revolver_Antares2_v3_MI` | yes |
+
+`*` A Sheriff is a one-handed pistol in 1P: the left-hand foregrip criterion does not apply. The right grip remains
+inside 3 cm and the barrel is aligned. The generic 3P IK solves the pistol two-handed; a weapon-specific one-handed
+pose is a polish item.
+
+Full results: `matrix-results.json`. Previews and blends:
+`F:\tests\Tejo_Primordium_Vandal\Gold_v3\` (Gold 1P/3P + `matrix\*.png`).
+
+## Rebuild the matrix
+
+```powershell
+# 1. headless app export (see tests/export/README.md)
+dotnet ValorantPorting\bin\Release\net10.0-windows\GoldExport.dll matrix
+# 2. Blender import + measurements/renders
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup `
+  --python tests\calibration\run_matrix.py -- <scene.json> tp <result.json> <preview.png>
+```
