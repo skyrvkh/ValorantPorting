@@ -46,6 +46,10 @@
         <!-- vgmstream (github.com/vgmstream/vgmstream, ISC license): turns the game's Wwise sounds into .wav; the release
              workflow downloads a pinned build, the app unpacks it into .data the first time a sound is used -->
         <EmbeddedResource Include="Natives\vgmstream-win64.zip" LogicalName="vgmstream.zip" Condition="Exists('Natives\vgmstream-win64.zip')" />
+        <!-- UsmapGen (github.com/Ka1serM/UsmapGen, MIT): generates .usmap mappings from the game executable without
+             running it; the release workflow downloads a pinned, hash-checked build, the app unpacks it next to itself
+             the first time local mappings are generated -->
+        <EmbeddedResource Include="Natives\usmapgen.exe" LogicalName="usmapgen.exe" Condition="Exists('Natives\usmapgen.exe')" />
         <Resource Include="Resources\Backpack.png"/>
         <Resource Include="Resources\Finisher.png"/>
         <Resource Include="Resources\Dance.png"/>

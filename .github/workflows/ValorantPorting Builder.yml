@@ -47,6 +47,13 @@ jobs:
           $hash = (Get-FileHash ./ValorantPorting/Natives/vgmstream-win64.zip -Algorithm SHA256).Hash
           if ($hash -ne "6C4A8A3813864FEFED081BBD337DBC0AD93BF88E0B92F5DB98D7AB258B22DC6C") { throw "vgmstream download doesn't match: $hash" }
 
+      - name: UsmapGen (local mappings from the game executable; built into the app)
+        run: |
+          # a fixed release, checked against its known SHA-256 so a changed download can't slip into the app
+          Invoke-WebRequest "https://github.com/Ka1serM/UsmapGen/releases/download/v1.0.0/usmapgen.exe" -OutFile ./ValorantPorting/Natives/usmapgen.exe
+          $hash = (Get-FileHash ./ValorantPorting/Natives/usmapgen.exe -Algorithm SHA256).Hash
+          if ($hash -ne "A6F5D8C0D7189CB4639A3D873F6B4218EC5B9935047C6758D8A7D4311F3FF72F") { throw "UsmapGen download doesn't match: $hash" }
+
       - name: .NET Publish
         run: dotnet publish ValorantPorting -c Release --no-self-contained -r win-x64 -f net10.0-windows -o "./ValorantPorting/bin/Publish/" -p:PublishReadyToRun=false -p:PublishSingleFile=true -p:DebugType=None -p:GenerateDocumentationFile=false -p:DebugSymbols=false -p:AssemblyVersion=${{ github.event.inputs.appVersion }} -p:FileVersion=${{ github.event.inputs.appVersion }}
 
