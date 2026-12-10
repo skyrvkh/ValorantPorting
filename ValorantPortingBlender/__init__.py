@@ -1232,12 +1232,33 @@ def calibrate_third_person_weapon(child, holder):
     if root_bone is None or trigger_bone is None or holder.pose.bones.get("R_Elbow") is None:
         return False
     bpy.context.view_layer.update()
+    attached = [c for c in child.constraints if c.type == 'CHILD_OF' and c.target == holder]
+    if not attached:
+        # the gun was left on another rig (a previous 1P preview): reset it on this holder's native weapon socket
+        attach_to_bone(child, holder, WEAPON_SOCKET_BONE, WEAPON_SOCKET_ROTATION, "hand")
+        bpy.context.view_layer.update()
     socket = "MasterWeapon" if "MasterWeapon" in holder.data.bones else None
     if socket is not None:
         constraint = next((c for c in child.constraints if c.type == 'CHILD_OF' and c.target == holder), None)
         if constraint is None or constraint.subtarget != socket:
             _reattach_preserving_world(child, holder, socket)
             bpy.context.view_layer.update()
+    # 3P bodies face +X in armature space; the socket rotation is close, but re-attaching from another rig can
+    # leave a few degrees of drift. Align the barrel explicitly before solving the hands.
+    constraint = next((c for c in child.constraints if c.type == 'CHILD_OF' and c.target == holder), None)
+    muzzle = _bone_head_world(child, muzzle_bone.name) if muzzle_bone is not None else None
+    root = _bone_head_world(child, root_bone.name)
+    if constraint is not None and muzzle is not None and root is not None:
+        forward = holder.matrix_world.to_quaternion() @ Vector((1, 0, 0))
+        barrel = (muzzle - root).normalized()
+        if barrel.dot(forward) < 0.9999:
+            bone = holder.pose.bones.get(constraint.subtarget)
+            if bone is not None:
+                bone_world = holder.matrix_world @ bone.matrix
+                rotation = barrel.rotation_difference(forward).to_matrix().to_4x4()
+                about_root = Matrix.Translation(root) @ rotation @ Matrix.Translation(-root)
+                constraint.inverse_matrix = bone_world.inverted() @ about_root @ bone_world @ constraint.inverse_matrix
+                bpy.context.view_layer.update()
     _clear_weapon_ik(child, holder)
     root = _bone_head_world(child, root_bone.name)
     trigger = _bone_head_world(child, trigger_bone.name)
