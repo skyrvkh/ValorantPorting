@@ -2195,25 +2195,32 @@ def import_scene(data):
     """A scene from the app, in order: the agent, the gun in the agent's hand, then the animations on each. Each step
     is a normal import/animation; the scene only picks which armature is selected before it."""
     rigs = {}  # "agent:TP" / "agent:FP" / "agent:CS" / "gun" / "ability" -> armature
+    animated = set()  # every armature that received an animation, for the scene timeline
     focus = None  # the agent armature the scene used (selected at the end, like after importing it)
     for step in data.get("Steps") or []:
         settings = step.get("Settings") or {}
         role = settings.get("SceneRole")
         target = step.get("SceneTarget") or settings.get("SceneTarget")
         if target and target not in rigs:
-            what = "animation" if (step.get("Data") or {}).get("Type") == "Animation" else "gun"
-            Log.warning(f"Scene: no {target} armature for the {what}")
-            if what == "animation":
-                show_message(f"The scene's agent has no armature for this animation ({target}); it was skipped.", icon='ERROR')
-                continue
-        select_only(rigs.get(target))  # what the user sees selected; the steps get their target directly
+            what = "animation" if (step.get("Data") or {}).get("Type") == "Animation" else \
+                "gun" if role == "gun" else "ability" if role == "ability" else "model"
+            Log.warning(f"Scene: no {target} armature for the {what}; the step was skipped")
+            show_message(f"The scene has no {target} armature for this {what}; it was skipped.", icon='ERROR')
+            continue  # never import a gun unattached
+        if target:
+            select_only(rigs.get(target))  # what the user sees selected; the steps get their target directly
+        # without a target, leave the user's selection alone: an animation goes on the selected armature
         if target and target.startswith("agent:") and target in rigs:
             focus = rigs[target]
         before = set(bpy.data.objects)
         if (step.get("Data") or {}).get("Type") == "Animation":
             if target and target in rigs:
+                animated.add(rigs[target])
                 import_animation(step.get("Data"), armature=rigs[target], update_timeline=False)
             else:
+                selected = find_selected_armature()
+                if selected is not None:
+                    animated.add(selected)
                 import_animation(step.get("Data"), update_timeline=False)
         else:
             import_response(step, holder=rigs.get(target) if target else None, use_selection=False)
@@ -2227,7 +2234,7 @@ def import_scene(data):
         elif role == "gun" and new_rigs:
             # the gun's body (its magazine and scope are armatures too, and come first by name for some skins)
             rigs["gun"] = last_import_main if last_import_main in new_rigs else                 next((r for r in new_rigs if r.name.upper().startswith("GN_")), new_rigs[0])
-    _fit_scene_timeline(rigs.values())
+    _fit_scene_timeline(set(rigs.values()) | animated)
     select_only(focus or rigs.get("agent:TP") or next(iter(rigs.values()), None))
     Log.information(f"Imported scene {data.get('Name')} ({len(data.get('Steps') or [])} steps)")
 
