@@ -14,7 +14,9 @@ public static class AppLog
     private static void Write(object text, string color = Globals.WHITE, FontWeight weights = default,
         bool newLine = true)
     {
-        Application.Current.Dispatcher.Invoke(() =>
+        // Serilog may already be writing before MainView has created the log box (startup warnings, tests)
+        if (Application.Current?.Dispatcher is not { } dispatcher || Logger is null) return;
+        dispatcher.Invoke(() =>
         {
             var document = Logger.Document;
 
