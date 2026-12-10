@@ -1061,6 +1061,12 @@ def _is_first_person(holder):
     return holder is not None and (holder.name.upper().startswith("FP_") or "Camera" in holder.data.bones)
 
 
+def _is_sidearm(child):
+    """Pistols are held one-handed in 1P and with the left arm free in 3P; rifles/snipers/shotguns are two-handed."""
+    text = (child.name + " " + str(child.get("vp_filter") or "")).lower() if child is not None else ""
+    return ("sidearm" in text or "revolver" in text or "pistol" in text or "luger" in text or "ghost" in text)
+
+
 def _bone_head_world(obj, name):
     bone = obj.pose.bones.get(name) if obj is not None else None
     return (obj.matrix_world @ bone.head) if bone is not None else None
@@ -1134,10 +1140,27 @@ def weapon_contact_report(child, holder, view):
     return report
 
 
-def calibrate_first_person_weapon(child, holder):
-    """Data-driven 1P correction: the fixed hand rotation leaves the barrel across the view. Rotate the gun from its
-    muzzle direction to the camera forward and move its grip to the right hand. This is derived from the actual bones,
-    so it applies to any FP arms/gun (Tejo is only the first fixture)."""
+def _is_transition_action(action):
+    """Reload/equip/inspect/fire clips move the hands themselves; the left-hand hold IK must not override them."""
+    name = action.name.lower() if action is not None else ""
+    return ("reload" in name or "equip" in name or "inspect" in name or "fire" in name or "montage" in name or
+            "ability" in name or "cast" in name or "throw" in name or "grenade" in name or "melee" in name)
+
+
+def _clear_first_person_left_ik(child, holder):
+    prefix = f"Valorant Porting {child.name} L"
+    elbow = holder.pose.bones.get("L_Elbow") if holder is not None else None
+    if elbow is not None:
+        for constraint in [c for c in elbow.constraints if c.name.startswith(prefix)]:
+            elbow.constraints.remove(constraint)
+    for obj in list(bpy.data.objects):
+        if obj.name.startswith(f"VP {child.name} L"):
+            bpy.data.objects.remove(obj, do_unlink=True)
+
+
+def calibrate_first_person_weapon(child, holder, allow_left_ik=True):
+    """Data-driven 1P correction: align the barrel to the camera, put the trigger on the right finger, and (for holds
+    where the baked rifle pose doesn't reach the foregrip) solve the left hand onto the gun's foregrip."""
     if child is None or holder is None or not _is_first_person(holder):
         return False
     constraints = [c for c in child.constraints if c.type == 'CHILD_OF' and c.target == holder]
@@ -1174,6 +1197,59 @@ def calibrate_first_person_weapon(child, holder):
     translation = Matrix.Translation(hand - root)
     constraint.inverse_matrix = bone_world.inverted() @ translation @ bone_world @ constraint.inverse_matrix
     bpy.context.view_layer.update()
+    # The gun root is not the trigger on every weapon (a sniper's is further back). Put the trigger on the nearest
+    # right finger/palm so the hand actually holds the grip, then the barrel still points at the camera.
+    trigger = _bone_head_world(child, "Trigger")
+    if trigger is not None:
+        distance, finger_name = _nearest_hand_contact(holder, trigger, "R")
+        finger = _bone_head_world(holder, finger_name) if finger_name is not None else None
+        if finger is not None and distance < 0.5:
+            correction = Matrix.Translation(finger - trigger)
+            constraint.inverse_matrix = bone_world.inverted() @ correction @ bone_world @ constraint.inverse_matrix
+            bpy.context.view_layer.update()
+    left_target = _bone_head_world(child, "Left_Hand_Target") or _bone_head_world(child, "Left_Hand_TargetSocket")
+    left_finger = _first_present(holder, ["L_Middle1", "L_Index1", "L_Hand", "L_Palm_Fold"])
+    left_distance = (left_target - _bone_head_world(holder, left_finger)).length \
+        if left_target is not None and left_finger is not None else None
+    if not allow_left_ik or _is_sidearm(child) or left_distance is not None and left_distance <= 0.03:
+        _clear_first_person_left_ik(child, holder)
+    elif left_target is not None and left_finger is not None and holder.pose.bones.get("L_Elbow") is not None:
+        # A long gun's foregrip is further forward than the rifle pose's left hand. Keep the hand on the foregrip for
+        # the hold; the per-action hook switches this off for reload/equip/inspect/fire transitions.
+        _clear_first_person_left_ik(child, holder)
+        collection = holder.users_collection[0] if holder.users_collection else bpy.context.scene.collection
+        empty = _make_world_target(f"VP {child.name} L wrist target", collection, left_target)
+        ik = holder.pose.bones["L_Elbow"].constraints.new('IK')
+        ik.name = f"Valorant Porting {child.name} L hand"
+        ik.target = empty
+        ik.chain_count = 3
+        ik.use_tail = True
+        desired = left_target.copy()
+        for _ in range(6):
+            for _ in range(8):
+                bpy.context.view_layer.update()
+                wrist = _bone_head_world(holder, "L_Hand")
+                elbow_tail = _bone_tail_world(holder, "L_Elbow")
+                if wrist is not None and elbow_tail is not None:
+                    empty.location = desired - (wrist - elbow_tail)
+            bpy.context.view_layer.update()
+            finger = _bone_head_world(holder, left_finger)
+            if finger is not None:
+                desired = desired + (left_target - finger)
+        bpy.context.view_layer.update()
+        world = empty.matrix_world.copy()
+        for old in list(empty.constraints):
+            empty.constraints.remove(old)
+        empty.location = (0.0, 0.0, 0.0)
+        empty.rotation_mode = 'QUATERNION'
+        empty.rotation_quaternion = (1.0, 0.0, 0.0, 0.0)
+        target_bone = "Left_Hand_Target" if child.pose.bones.get("Left_Hand_Target") else "Left_Hand_TargetSocket"
+        parent = empty.constraints.new('CHILD_OF')
+        parent.target = child
+        parent.subtarget = target_bone
+        bone_world_left = child.matrix_world @ child.pose.bones[target_bone].matrix
+        parent.inverse_matrix = bone_world_left.inverted() @ world
+        bpy.context.view_layer.update()
     weapon_contact_report(child, holder, "FP")
     Log.information(f"Aligned {child.name} to the 1P camera (barrel -> view, grip -> {holder.name})")
     return True
@@ -1274,7 +1350,8 @@ def calibrate_third_person_weapon(child, holder):
         sides.append({"side": "R", "contact": trigger, "desired": root, "finger": right_finger,
                       "target_bone": root_bone.name})
     left_finger = _first_present(holder, ["L_Middle1", "L_Index1", "L_Hand", "L_Palm_Fold"])
-    if left_target is not None and left_finger is not None and holder.pose.bones.get("L_Elbow") is not None:
+    if left_target is not None and left_finger is not None and holder.pose.bones.get("L_Elbow") is not None \
+            and not _is_sidearm(child):
         sides.append({"side": "L", "contact": left_target, "desired": left_target - barrel * 0.10,
                       "finger": left_finger, "target_bone": left_bone.name})
     if not sides:
@@ -1439,7 +1516,8 @@ def import_animation(data, armature=None, update_timeline=True):
             for obj in bpy.data.objects:
                 attached = [c for c in obj.constraints if c.type == 'CHILD_OF' and c.target == armature]
                 if obj.type == 'ARMATURE' and obj != armature and attached:
-                    calibrate_first_person_weapon(obj, armature)
+                    calibrate_first_person_weapon(obj, armature,
+                                                  allow_left_ik=not _is_transition_action(action))
         elif armature.pose.bones.get("R_Elbow") is not None and armature.pose.bones.get("R_Hand") is not None:
             for obj in bpy.data.objects:
                 attached = [c for c in obj.constraints if c.type == 'CHILD_OF' and c.target == armature]
@@ -1450,7 +1528,8 @@ def import_animation(data, armature=None, update_timeline=True):
             holder = next((c.target for c in armature.constraints
                            if c.type == 'CHILD_OF' and c.target is not None), None)
             if _is_first_person(holder):
-                calibrate_first_person_weapon(armature, holder)
+                calibrate_first_person_weapon(armature, holder,
+                                              allow_left_ik=not _is_transition_action(action))
     return action is not None
 
 
