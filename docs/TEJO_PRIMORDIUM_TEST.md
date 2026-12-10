@@ -69,9 +69,33 @@ is ~10 cm behind the trigger; the fingers are the contact points. Re-measured wi
   `..._3P_Fixed.blend`. A small rebuilt demo/1P pair with fresh previews is in
   `F:\tests\Tejo_Primordium_Vandal\Rebuild_20261210\`. The earlier demo/1P/all-animations blends predate this
   calibration and are stale.
-- Calibration harness: `tests/calibration/measure_weapon.py`; builders: `tests/calibration/build_fixture.py` and
-  `tests/calibration/rebuild_demo.py`.
+- Calibration harness: `tests/calibration/measure_weapon.py`; builders: `tests/calibration/build_fixture.py`,
+  `tests/calibration/rebuild_demo.py`, `tests/calibration/build_gold_fixture.py`, `tests/calibration/run_matrix.py`.
 - The table is the idle hold. Reload/equip/inspect intentionally move the hands/gun; validate them as transitions.
+
+## Gold v3 and generic matrix (2026-12-10)
+
+The headless exporter (`tests/export/`) uses the app's own `ExportData.Create` with the selected chroma/level, then
+Blender imports the result. Gold v3 is now actually in the package:
+
+- `Gold_v3\Tejo_Primordium_Gold_1P.blend`
+- `Gold_v3\Tejo_Primordium_Gold_3P.blend`
+- gun materials: `AK_Hellfire_v3_MI`, `RedDot_Hellfire_v3_MI`; no Standard material.
+- previews: `Gold_v3\previews\02_gold_1p_idle.png`, `01_gold_3p_idle.png`.
+
+Matrix (three agents × three weapon categories, both views, shared core idle):
+
+| Pair | View | barrel | right grip | left grip | Gold material |
+|---|---|---:|---:|---:|---|
+| Jett + Vandal | TP | 0.99999 | 0.00008 | 0.00011 | `AK_Hellfire_v3_MI` |
+| Jett + Vandal | FP | 1.00000 | 0.01707 | 0.03130 | `AK_Hellfire_v3_MI` |
+| Raze + Phantom | TP | 0.99999 | 0.00009 | 0.00016 | `Carbine_Hellfire_v3_MI` |
+| Raze + Phantom | FP | 1.00000 | 0.01445 | 0.04220 | `Carbine_Hellfire_v3_MI` |
+| KAY/O + Sheriff | TP | 0.99999 | 0.00011 | 0.00019 | `Revolver_Antares2_v3_MI` |
+| KAY/O + Sheriff | FP | 1.00000 | 0.02817 | n/a* | `Revolver_Antares2_v3_MI` |
+
+`*` A Sheriff is one-handed in 1P; the right grip and barrel are the applicable checks. Full data:
+`tests/calibration/matrix-results.json`; previews in `Gold_v3\matrix\*.png`.
 
 ## Local artifacts (this machine)
 
@@ -94,12 +118,13 @@ up in `%TEMP%\opencode\blender-addon-backup-20261210`.
 These are properties of the current generic pipeline, not Tejo/Primordium-only cases:
 
 - Additive clips cannot be exported standalone by design; use them as layers over a base animation.
-- The old `Tejo_Primordium_Vandal_Demo/1P/AllAnimations` blends predate the 1P/3P hold calibration; use the
-  `Calibration\*_Fixed.blend` files or rebuild the package (Phase 5).
-- The fixture uses the Standard chroma; the generic pipeline already carries the selected chroma/level, but the
-  fixture must be re-exported with Gold v3 selected for the reference image.
-- Tejo's scene fixture contains FP/TP/CS models together; a 1P/3P scene should export only the model it animates, or
-  the unused models overlap in renders (the `Calibration` builder hides them explicitly).
+- The original `Tejo_Primordium_Vandal_Demo/1P/AllAnimations` blends predate the 1P/3P hold calibration; the rebuilt
+  versions are in `Rebuild_20261210/` and `Calibration/`.
+- Gold v3 and level 4 are exported and verified. Other chromas/levels use the same `style`/`WeaponLevel` path but are
+  not all exercised in the 6-scene matrix yet.
+- The matrix covers 3 agents and 3 weapon categories. Snipers, shotguns, melee, gun buddies and more agents remain
+  for the 10-15 pair target.
+- Tejo's scene fixture contains FP/TP/CS models together; the builders hide the unused models for each view.
 - Ability-prop rigs (35 clips) are not part of this scene; the PSAs are available for a separate ability test.
 - PSK/PSA are Unreal-native. For Unity, import the Blender scene/FBX route; the CSV preserves clip names and
   grouping.

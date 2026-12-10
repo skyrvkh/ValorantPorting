@@ -1,6 +1,7 @@
 # Plan — generic in-game-accurate agent + weapon views
 
-Status: in progress — Phase 0, 1, 2 and 4 verified on Tejo + Primordium; Phase 3 fixture (Gold v3) pending.  
+Status: in progress — Phases 0–4 verified; Gold v3 exported; 6-scene agent/weapon matrix passes. Remaining:
+full 10–15 pair matrix and per-clip regression.  
 Scope: **all agents, guns, skins, chromas, upgrade levels and attachments** in the pak files. Tejo + Primordium
 Vandal is the first acceptance fixture, not a special case.  
 Constraints: CUE4Parse stays **read-only** (no parser changes, no branch/commit). Changes belong in the app export
@@ -16,10 +17,10 @@ time).
 | 0 calibration harness | **done** | `tests/calibration/measure_weapon.py`, `build_fixture.py` |
 | 1 view-aware attachment | **done** | 1P barrel dot `1.0000`; trigger→index `1.71 cm`; foregrip→middle `3.13 cm` |
 | 2 hand alignment | **done** | 1P finger contacts above; 3P IK trigger/foregrip contacts `0.01 cm` |
-| 3 chroma/level | **partial** | app already carries `style` + `WeaponLevel`; the fixture still has Standard, Gold v3 export pending |
-| 4 3P calibration/fallback | **done** | 3P barrel dot `1.0000`; both middle fingers on grip/foregrip `0.01 cm` |
-| 5 fixture rebuild | **partial** | calibrated 1P/3P reference blends in `F:\tests\Tejo_Primordium_Vandal\Calibration\`; full package rebuild pending |
-| 6 regression | **partial** | existing headless scene tests pass; 1P/3P calibration harness passes |
+| 3 chroma/level | **done** | headless Gold v3 export; gun materials `AK_Hellfire_v3_MI` / `RedDot_Hellfire_v3_MI`; no Standard material |
+| 4 3P calibration/fallback | **done** | 3P barrel `1.0000`; both middle fingers on grip/foregrip `0.01 cm`; verified on Jett/Raze/KAY-O |
+| 5 fixture rebuild | **partial** | 710-action all-animations rebuild + demo/1P + Gold 1P/3P + 6-scene matrix; full 10–15 pair matrix pending |
+| 6 regression | **partial** | 710 actions/710 fake users, headless scene tests pass, 6 matrix scenes pass; per-clip regression still pending |
 
 ---
 
@@ -297,23 +298,26 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 
 - Carry and export selected chroma/level.
 - Gold v3 reference materials; attachment overrides.
-- **Status: partial.** `ExportData.Create` already receives the selected `style` and `WeaponLevel`
-  (`MainViewModel.Scene.cs`, `ExportHelpers.Weapon`). The fixture still uses Standard; rebuild it with Gold v3
-  selected in the app, then verify no Standard material leaks.
+- **Status: done.** Headless export (`tests/export/`) uses the app's own `ExportData.Create` with the selected
+  `style` and `WeaponLevel`. Gold v3 1P/3P blends are in
+  `F:\tests\Tejo_Primordium_Vandal\Gold_v3\`; the gun/mag/RedDot materials are `AK_Hellfire_v3_MI` /
+  `RedDot_Hellfire_v3_MI`, with no Standard material. The same path exported Phantom v3 and Sheriff v3 in the matrix.
 
 ### Phase 4 - 3P calibration/fallback
 
 - Auto-orient 3P weapon; detect optional 3P mesh; fallback to 1P.
 - Re-parent to `MasterWeapon`, IK both arms, parent the IK targets to the gun.
-- **Status: done** for Tejo + Hellfire; fallback/test matrix pending.
+- **Status: done** for Tejo, Jett, Raze and KAY/O with three weapon categories. A one-handed pistol 3P pose is a
+  polish item; the generic two-hand IK still produces a valid grip.
 - Commit: `feat: calibrate 3P weapon attachment`.
 
 ### Phase 5 - rebuild fixtures
 
 - Rebuild Tejo/Primordium demo/1P/all-animations as the reference package.
 - Run the 10-15 scene matrix and render previews.
-- **Status: partial.** Calibrated reference blends exist in
-  `F:\tests\Tejo_Primordium_Vandal\Calibration\`; the demo/all-animations package still needs a rebuild.
+- **Status: partial.** The 710-action all-animations blend, demo, 1P, Gold 1P/3P and a 6-scene matrix are rebuilt in
+  `F:\tests\Tejo_Primordium_Vandal\Rebuild_20261210\` and `...\Gold_v3\`. The remaining categories (sniper, shotgun,
+  melee, buddy, more agents) bring the matrix to 10-15.
 - Commit: `test: rebuild generic weapon fixture matrix`.
 
 ### Phase 6 - regression and docs
@@ -321,8 +325,25 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 - 710 actions fake-user check, action slot/NLA, full-body/sequence/additive.
 - No missing textures; portable packed blend.
 - Update `KNOWN_ISSUES.md`, README, and this plan.
-- **Status: partial.** `tests/blender/test_scene_animation.py` passes; full action/matrix regression pending.
+- **Status: partial.** 710 actions/710 fake users, all-animations blend saved, headless scene tests pass, and the
+  6-scene matrix passes. Per-clip frame regression and the remaining categories are pending.
 - Commit: `test: validate generic weapon/agent matrix`.
+
+### Matrix results (2026-12-10)
+
+Three agents × three weapon categories, both views, shared core idle clips:
+
+| Pair | View | barrel | right grip | left grip | Gold material |
+|---|---|---:|---:|---:|---|
+| Jett + Vandal | TP | 0.99999 | 0.00008 | 0.00011 | `AK_Hellfire_v3_MI` |
+| Jett + Vandal | FP | 1.00000 | 0.01707 | 0.03130 | `AK_Hellfire_v3_MI` |
+| Raze + Phantom | TP | 0.99999 | 0.00009 | 0.00016 | `Carbine_Hellfire_v3_MI` |
+| Raze + Phantom | FP | 1.00000 | 0.01445 | 0.04220 | `Carbine_Hellfire_v3_MI` |
+| KAY/O + Sheriff | TP | 0.99999 | 0.00011 | 0.00019 | `Revolver_Antares2_v3_MI` |
+| KAY/O + Sheriff | FP | 1.00000 | 0.02817 | n/a* | `Revolver_Antares2_v3_MI` |
+
+`*` One-handed pistol 1P pose; the right grip and barrel are the applicable checks. Full data:
+`tests/calibration/matrix-results.json`.
 
 ---
 
