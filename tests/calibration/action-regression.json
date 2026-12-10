@@ -1,0 +1,12 @@
+{
+  "blend": "F:\\tests\\Tejo_Primordium_Vandal\\Rebuild_20261210\\Tejo_Primordium_Vandal_AllAnimations_Fixed.blend",
+  "actions": 710,
+  "frames_checked": 1077,
+  "full_body_actions": 29,
+  "additive_actions": 0,
+  "sequence_actions": 1,
+  "hold_contact_checks": 69,
+  "pose_failures": [],
+  "contact_failures": [],
+  "passed": true
+}
