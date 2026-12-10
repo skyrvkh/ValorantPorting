@@ -1057,6 +1057,53 @@ def unreal_bone_frame(armature, bone_name):
     return (post.inverted() @ orig.conjugated()).to_matrix().to_4x4()
 
 
+def _is_first_person(holder):
+    return holder is not None and (holder.name.upper().startswith("FP_") or "Camera" in holder.data.bones)
+
+
+def align_weapon_view(child, holder):
+    """Data-driven 1P correction: the fixed hand rotation leaves the barrel across the view. Rotate the gun from its
+    muzzle direction to the camera forward and move its grip to the right hand. This is derived from the actual bones,
+    so it applies to any FP arms/gun (Tejo is only the first fixture)."""
+    if child is None or holder is None or not _is_first_person(holder):
+        return False
+    constraints = [c for c in child.constraints if c.type == 'CHILD_OF' and c.target == holder]
+    if not constraints:
+        return False
+    constraint = constraints[0]
+    bpy.context.view_layer.update()
+    root = child.matrix_world @ child.pose.bones["Root"].head if child.pose.bones.get("Root") else None
+    muzzle = child.matrix_world @ child.pose.bones["Muzzle"].head if child.pose.bones.get("Muzzle") else None
+    hand = holder.matrix_world @ holder.pose.bones["R_Hand"].head if holder.pose.bones.get("R_Hand") else None
+    if root is None or muzzle is None or hand is None:
+        return False
+    camera = next((o for o in bpy.data.objects if o.type == 'CAMERA' and o.name == "1st person camera"), None)
+    if camera is not None:
+        forward = camera.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+    else:
+        camera_bone = holder.pose.bones.get("Camera")
+        forward = holder.matrix_world.to_quaternion() @ (camera_bone.matrix.to_quaternion() @ Vector((0, 1, 0))) if camera_bone else Vector((1, 0, 0))
+    barrel = (muzzle - root).normalized()
+    if barrel.length < 0.5:
+        return False
+    # Child Of: world = bone_world @ inverse @ child. A world-space correction M is conjugated into bone space.
+    bone = holder.pose.bones.get(constraint.subtarget)
+    if bone is None:
+        return False
+    bone_world = holder.matrix_world @ bone.matrix
+    rotation = barrel.rotation_difference(forward).to_matrix().to_4x4()
+    about_root = Matrix.Translation(root) @ rotation @ Matrix.Translation(-root)
+    constraint.inverse_matrix = bone_world.inverted() @ about_root @ bone_world @ constraint.inverse_matrix
+    bpy.context.view_layer.update()
+    root = child.matrix_world @ child.pose.bones["Root"].head
+    hand = holder.matrix_world @ holder.pose.bones["R_Hand"].head
+    translation = Matrix.Translation(hand - root)
+    constraint.inverse_matrix = bone_world.inverted() @ translation @ bone_world @ constraint.inverse_matrix
+    bpy.context.view_layer.update()
+    Log.information(f"Aligned {child.name} to the 1P camera (barrel -> view, grip -> {holder.name})")
+    return True
+
+
 def attach_to_bone(child, holder, bone_name, socket_rotation, place):
     """Snap an imported gun/buddy onto a bone of the selected armature so it follows its animations."""
     if child is None or holder is None or child == holder:
@@ -1153,6 +1200,19 @@ def import_animation(data, armature=None, update_timeline=True):
         except Exception as e:
             Log.error(f"Could not add the footprints: {e}")
         record_preset_step(armature, data, mode if base is not None else "Replace", cut_used)
+    # an FP arm pose moves the hand; re-align attached 1P guns to the camera/right hand. A gun action can rotate
+    # its root too, so re-align the gun itself when it is attached to FP arms.
+    if action is not None:
+        if _is_first_person(armature):
+            for obj in bpy.data.objects:
+                attached = [c for c in obj.constraints if c.type == 'CHILD_OF' and c.target == armature]
+                if obj.type == 'ARMATURE' and obj != armature and attached:
+                    align_weapon_view(obj, armature)
+        else:
+            holder = next((c.target for c in armature.constraints
+                           if c.type == 'CHILD_OF' and c.target is not None), None)
+            if _is_first_person(holder):
+                align_weapon_view(armature, holder)
     return action is not None
 
 
@@ -2446,7 +2506,8 @@ def import_response(response, holder=None, use_selection=True):
             Log.error(f"Could not add the agent's effects: {e} ({traceback.format_exc(limit=-1).strip().splitlines()[-2].strip()})")
     if main is not None and holder is not None:
         if import_type in ("Weapon", "Flex"):  # a flex is held like a gun
-            attach_to_bone(main, holder, WEAPON_SOCKET_BONE, WEAPON_SOCKET_ROTATION, "hand")
+            if attach_to_bone(main, holder, WEAPON_SOCKET_BONE, WEAPON_SOCKET_ROTATION, "hand"):
+                align_weapon_view(main, holder)
         elif import_type == "GunBuddy":
             attach_to_bone(main, holder, BUDDY_SOCKET_BONE, Matrix(), "gun")
         elif import_type == "Ability":
