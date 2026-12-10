@@ -86,3 +86,4 @@ jobs:
             ./ValorantPorting/bin/Publish/CUE4Parse-Natives.dll
             ValorantPortingBlender.zip
             ./ValorantPortingBlender/valorant_psk_psa_b5.py
+            THIRD_PARTY_LICENSES.md
