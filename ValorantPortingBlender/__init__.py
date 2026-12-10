@@ -1106,7 +1106,8 @@ def import_animation(data, armature=None, update_timeline=True):
     keep = mode in ("Layer", "Chain")
     cut_used = None
     base = armature.animation_data.action if keep and armature is not None and armature.animation_data else None
-    _apply_animation(data, armature, update_timeline)
+    if not _apply_animation(data, armature, update_timeline):
+        return False
     action = armature.animation_data.action if armature is not None and armature.animation_data else None
     sounds_start = None
     if action is not None and action != base:
@@ -1146,6 +1147,7 @@ def import_animation(data, armature=None, update_timeline=True):
         except Exception as e:
             Log.error(f"Could not add the footprints: {e}")
         record_preset_step(armature, data, mode if base is not None else "Replace", cut_used)
+    return action is not None
 
 
 def add_animation_effects(data, action, armature, start=None):
@@ -1358,7 +1360,7 @@ def _apply_animation(data, armature, update_timeline=True):
     if armature is None:
         Log.error(f"No armature selected for animation {name}")
         show_message("Select the agent or gun armature first, then apply the animation again.", icon='ERROR')
-        return
+        return False
 
     Log.information(f"Applying animation {name} to {armature.name}")
     # bKeepProportions keeps the agent's own face/body proportions (Valorant animations share one base skeleton)
@@ -1366,16 +1368,18 @@ def _apply_animation(data, armature, update_timeline=True):
         Log.error(message)
         show_message(message, icon='ERROR')
 
-    psaimport(disk_path(path), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True, bUpdateTimelineRange=update_timeline,
-              error_callback=on_error)
+    if not psaimport(disk_path(path), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True, bUpdateTimelineRange=update_timeline,
+                     error_callback=on_error):
+        return False
     lower_action = armature.animation_data.action if armature.animation_data else None
     # montages that play several clips in a row (e.g. a character select intro, then its idle): the app sends every
     # clip; they're imported in order and joined into one action, back to back
     if len(clips := data.get("SequencePaths") or []) > 1 and lower_action:
         actions = [lower_action]
         for clip in clips[1:]:
-            psaimport(disk_path(clip), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True, bUpdateTimelineRange=update_timeline,
-                      error_callback=on_error)
+            if not psaimport(disk_path(clip), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True, bUpdateTimelineRange=update_timeline,
+                             error_callback=on_error):
+                return False
             if armature.animation_data and armature.animation_data.action not in actions:
                 actions.append(armature.animation_data.action)
         lower_action = join_actions(armature, actions, name)
@@ -1387,15 +1391,16 @@ def _apply_animation(data, armature, update_timeline=True):
         if lower_action and repeat > 1 and lower_loops:
             repeat_action(lower_action, repeat)
             _fit_timeline(lower_action)
-        return
+        return lower_action is not None
 
     # upper + lower body: legs from the first animation, everything else from this one (Riot's "_UB"/"_LB" halves,
     # or any two the user combines, e.g. an equip over a run)
-    psaimport(disk_path(upper_path), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True,
-              bUpdateTimelineRange=update_timeline, error_callback=on_error)
+    if not psaimport(disk_path(upper_path), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True,
+                     bUpdateTimelineRange=update_timeline, error_callback=on_error):
+        return False
     upper_action = armature.animation_data.action if armature.animation_data else None
     if not (lower_action and upper_action and lower_action != upper_action):
-        return
+        return False
     upper_loops = bool(data.get("UpperLoops"))
 
     # looping halves (runs, idles) repeat: as often as asked, and at least until they cover the other half
@@ -1414,7 +1419,7 @@ def _apply_animation(data, armature, update_timeline=True):
     shorter = min(ends, key=ends.get)
     if ends[shorter] < max(ends.values()) - 0.5:
         Log.information(f"The {shorter} animation ends at frame {int(ends[shorter])} and holds its last pose after that")
-    merge_upper_lower(armature, lower_action, upper_action, name)
+    return merge_upper_lower(armature, lower_action, upper_action, name)
 
 
 def join_actions(armature, actions, name):
@@ -1532,7 +1537,7 @@ def merge_upper_lower(armature, lower_action, upper_action, name):
     lower_bones = lower_body_bones(armature)
     if not lower_bones:
         Log.warning("No Splitter/Pelvis bones found; can't split this skeleton into upper and lower body")
-        return
+        return False
     target = _action_fcurves(lower_action)
     existing = {(fc.data_path, fc.array_index): fc for fc in target}
     for source in _action_fcurves(upper_action):
@@ -1560,6 +1565,7 @@ def merge_upper_lower(armature, lower_action, upper_action, name):
     bpy.data.actions.remove(upper_action)
     bpy.context.scene.frame_start, bpy.context.scene.frame_end = int(start), int(end)
     Log.information(f"Merged upper and lower body into {lower_action.name}")
+    return True
 
 
 def _moving_bones(action):
