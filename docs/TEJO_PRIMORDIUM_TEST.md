@@ -39,7 +39,7 @@ keep the base pose, so the app correctly refuses to write a broken PSA.
   - 3 Hellfire 1P-arm clips re-tested with the gun attached to the 1P arms (the initial 3 “failures” were
     a test-target error: `FP_` montages are 1P arm animations, not gun-skeleton animations).
 - Rig checks:
-  - Gun constrained to `R_WeaponPoint`.
+  - Gun constrained to `R_WeaponPoint` (the old fixture; the final add-on uses the FP `Camera` socket for holds).
   - Tejo FP/TP/CS rigs all imported.
   - Full-body `_UB`/`_LB` pairs merged into one action.
   - Agent + gun timeline union covers the longer action.
@@ -59,8 +59,11 @@ is ~10 cm behind the trigger; the fingers are the contact points. Re-measured wi
 | foregrip → nearest left finger | **0.0001 m** (`L_Middle1`) | **0.0001 m** (`L_Middle1`) |
 | gun scale | 1.0 | 1.0 |
 
-- **1P:** `R_WeaponPoint` is the correct hand socket. The gun's barrel is aligned to the camera and its grip is moved
-  into the right hand; the baked FP arm pose then puts the index/middle fingers on it.
+- **1P hold:** the gun is on the FP `Camera` bone (camera-space socket); the right/left hands are IK'd to the
+  trigger/foregrip. The placement is seeded by calibrating the hand socket (`R_WeaponPoint`) first, so the framing is
+  continuous with the old hand-parented result.
+- **1P transitions:** reload/equip/fire/inspect switch the gun back to `R_WeaponPoint`; the baked FP arm clip moves
+  the gun and hands together, and the hold IK is disabled.
 - **3P:** Tejo's `TP_Core_Idle` is an unarmed body pose, so the gun floated ~30 cm in front of the hands. The new
   calibration keeps it on the torso-relative `MasterWeapon` socket and solves both arms with chain-3 IK; the middle
   fingers land on the trigger and foregrip, and the IK targets are parented to the gun so they follow its animations.
@@ -83,7 +86,7 @@ Blender imports the result. Gold v3 is now actually in the package:
 - gun materials: `AK_Hellfire_v3_MI`, `RedDot_Hellfire_v3_MI`; no Standard material.
 - previews: `Gold_v3\previews\02_gold_1p_idle.png`, `01_gold_3p_idle.png`.
 
-Matrix (four agents × five weapon categories, both views, shared core idle):
+Matrix (five agents x seven weapon categories, 18 scenes, both views, shared core idle):
 
 | Pair | View | barrel | right grip | left grip | material |
 |---|---|---:|---:|---:|---|
@@ -101,6 +104,12 @@ Matrix (four agents × five weapon categories, both views, shared core idle):
 `*` Sidearms are held right-hand-only; the left-hand foregrip check does not apply. Full data:
 `tests/calibration/matrix-results.json`; previews in `Gold_v3\matrix\*.png`.
 
+Additional scenes (all pass): Tejo + Spectre Acrylic v3 (SMG), Tejo + Ares Alien Lv2 (LMG; `ExportChoices` level 1 is
+0-based), Brimstone + Vandal Gold (fifth agent), and Jett + Vandal v1/level 2. The v1 style provided no
+`StyleMaterials` (base material name remained), so that specific style asset still needs investigation; the holds and
+scene are valid. Melee Afterglow2 attaches to `R_WeaponPoint`; gun buddy 809 attaches to the gun's `Gun_Buddy` (both
+verified by object/constraint: `EQ_Melee_Afterglow2_Lv2_Skelmesh` and `GN_Buddies_Charm_809_Skelmesh`).
+
 The 1P calibration now puts the **trigger** on the nearest right finger (fixing the sniper's longer trigger offset)
 and adds a left-hand hold IK when the rifle FP pose cannot reach a long gun's foregrip. Reload/equip/inspect/fire
 clips disable the left IK so their baked hand motion plays.
@@ -113,9 +122,12 @@ clips disable the left IK so their baked hand motion plays.
 - CS/FP/TP rigs + gun/mag/RedDot imported; the gun is on `TP_Cashew`'s `MasterWeapon` with the calibrated hold.
 - `tests/blender/test_scene_animation.py` passes (timeline union, refused animation, missing target, targetless
   animation, missing hand socket).
-- The 10-scene matrix and `matrix-results.json` pass.
+- The 18-scene matrix and `matrix-results.json` pass (18/18).
+- `tests/calibration/regress_actions.py`: **1077 sampled frames, 69 calibrated hold checks, 0 pose failures,
+  0 contact failures**. The saved all-animations blend is a static IK snapshot; applying a hold action through the
+  add-on re-solves the 3P hold for that pose.
 
-A frame-by-frame visual sampling of every action is a residual review item; the action count/slot/range and the
+A frame-by-frame visual sampling of every action remains a residual review item; the action count/slot/range and the
 calibrated hold checks all pass.
 
 ## Local artifacts (this machine)
@@ -141,10 +153,11 @@ These are properties of the current generic pipeline, not Tejo/Primordium-only c
 - Additive clips cannot be exported standalone by design; use them as layers over a base animation.
 - The original `Tejo_Primordium_Vandal_Demo/1P/AllAnimations` blends predate the 1P/3P hold calibration; the rebuilt
   versions are in `Rebuild_20261210/` and `Calibration/`.
-- Gold v3 and level 4 are exported and verified. Other chromas/levels use the same `style`/`WeaponLevel` path but are
-  not all exercised in the 10-scene matrix yet.
-- The matrix covers 4 agents and 5 weapon categories (10 scenes). Melee, gun buddies, SMG/LMG and more agents are
-  optional extra categories.
+- Gold v3 and level 4 are exported and verified. The matrix also exercises Phantom/Sheriff/Spectre/Judge v3, Operator
+  Red, Ares Lv2 and a Vandal v1/level-2 scene. The Vandal v1 style asset returned no `StyleMaterials` (base material
+  name); that style needs investigation. Other every-asset chroma/level combinations are not exhaustive.
+- The matrix covers 5 agents and 7 weapon categories (18 scenes) plus melee and gun buddy. Melee is a one-handed
+  `R_WeaponPoint` attachment; the buddy is on `Gun_Buddy`. Exhaustive every-agent/every-skin coverage is not claimed.
 - Tejo's scene fixture contains FP/TP/CS models together; the builders hide the unused models for each view.
 - Ability-prop rigs (35 clips) are not part of this scene; the PSAs are available for a separate ability test.
 - PSK/PSA are Unreal-native. For Unity, import the Blender scene/FBX route; the CSV preserves clip names and

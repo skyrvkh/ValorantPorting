@@ -1,8 +1,8 @@
 # Plan — generic in-game-accurate agent + weapon views
 
-Status: Phases 0–6 completed for the tested matrix — Gold v3 exported; 4 agents × 5 weapon categories (10 scenes)
-pass; 710 actions/710 slots. Additional categories (melee, buddies, SMG/LMG, more agents) are optional extensions, not
-blockers for the current pipeline.  
+Status: Phases 0-6 completed for the tested matrix - Gold v3 exported; 1P holds use the camera-space socket; 5 agents
+x 7 weapon categories (18 scenes) plus melee/buddy pass; 710 actions/710 slots; per-hold re-calibrated action
+regression passes. Remaining: exhaustive every-asset coverage and frame-by-frame visual sampling.
 Scope: **all agents, guns, skins, chromas, upgrade levels and attachments** in the pak files. Tejo + Primordium
 Vandal is the first acceptance fixture, not a special case.  
 Constraints: CUE4Parse stays **read-only** (no parser changes, no branch/commit). Changes belong in the app export
@@ -20,8 +20,8 @@ time).
 | 2 hand alignment | **done** | 1P finger contacts above; 3P IK trigger/foregrip contacts `0.01 cm` |
 | 3 chroma/level | **done** | headless Gold v3 export; gun materials `AK_Hellfire_v3_MI` / `RedDot_Hellfire_v3_MI`; no Standard material |
 | 4 3P calibration/fallback | **done** | 3P barrel `1.0000`; both middle fingers on grip/foregrip `0.01 cm`; verified on Jett/Raze/KAY-O |
-| 5 fixture rebuild | **done** | 710-action all-animations rebuild + demo/1P + Gold 1P/3P + 10-scene matrix (Jett/Raze/KAY-O/Tejo × Vandal/Phantom/Sheriff/Operator/Judge) |
-| 6 regression | **done** | 710 actions / 710 fake users / 710 slots / 0 empty ranges; 10 matrix scenes + headless tests pass (frame-by-frame visual sampling is a residual review item) |
+| 5 fixture rebuild | **done** | 710-action all-animations rebuild + demo/1P + Gold 1P/3P + 18-scene matrix (5 agents x 7 weapon categories) + melee/buddy |
+| 6 regression | **done** | 710 actions / 710 fake users / 710 slots / 0 empty ranges; 1077 sampled frames / 69 calibrated hold checks / 0 pose or contact failures; headless tests pass |
 
 ---
 
@@ -166,10 +166,13 @@ Sources checked:
 | G. Keep current fixture | Zero | Low | Not in-game accurate | Rejected |
 
 **Best approach:** B, with E/F as fallbacks. The verified shape is:
-- **1P**: hand socket `R_WeaponPoint` + barrel-to-camera + grip-to-hand, validated by finger contacts.
+- **1P hold/idle**: hand-socket calibration seeds a **camera-space socket on the FP `Camera` bone**; both hands are
+  IK'd to the trigger/foregrip. The framing is identical to the calibrated hand pose, but the gun follows the view.
+- **1P transitions** (reload/equip/fire/inspect): the gun moves back to `R_WeaponPoint`; the baked FP arm clip moves
+  the gun and hands together, and the hold IK is disabled.
 - **3P**: torso socket `MasterWeapon` + two-hand IK solved onto the gun's trigger/foregrip.
 The transform is derived from the actual gun/agent landmarks and cached per skin/skeleton, not hardcoded for
-Tejo/Primordium. A camera-space 1P socket remains a fallback for rigs where the hand socket cannot be calibrated.
+Tejo/Primordium. Sidearms are held right-hand-only.
 
 ---
 
@@ -183,17 +186,20 @@ Introduce a view/profile layer shared by the app and add-on:
 enum WeaponView { ThirdPerson, FirstPerson }
 record WeaponSocketProfile(
     WeaponView View,
-    string BaseBone,           // R_WeaponPoint for 1P; MasterWeapon for 3P
+    string BaseBone,           // Camera for 1P holds, R_WeaponPoint for 1P transitions, MasterWeapon for 3P
     Matrix4x4 Calibration,     // computed or per-skin override
-    bool UseHandIk,            // true when the body pose has no weapon hold (3P)
+    bool UseHandIk,            // true for 3P and for the 1P camera-space hold
     float Scale);
 ```
 
-- **1P**: base bone `R_WeaponPoint`; rotate the barrel to the camera forward and place the grip in the right hand.
+- **1P hold/idle**: base bone the FP `Camera` (camera-space socket); IK the right hand to the trigger and the left
+  hand to the foregrip. The camera-space placement is seeded from the calibrated hand pose, so the framing is
+  continuous with the old hand-socket result.
+- **1P transition** (reload/equip/fire/inspect): base bone `R_WeaponPoint`; the baked FP arm clip moves the gun and
+  hands together, because the GN clips do not carry the whole-gun root motion. The hold IK is disabled.
 - **3P**: base bone `MasterWeapon` (torso-relative); solve both arms to the gun's trigger/foregrip with IK.
 - Explicit `WeaponView` in `BlenderExportSettings`/scene step; infer from `agent:TP`/`agent:FP` when possible.
-- A camera-space 1P socket is a fallback, not the default; the measured FP hand socket already puts the fingers on
-  the grip once the barrel/grip calibration runs.
+- Sidearms are detected and held right-hand-only; the left-hand foregrip target is not forced.
 
 ### 5.2 Data-driven calibration
 
@@ -283,17 +289,18 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 ### Phase 1 - view-aware attachment
 
 - Add `WeaponView`/profile to export data.
-- Implement 1P hand-socket + barrel/grip calibration and 3P `MasterWeapon` path.
+- Implement 1P camera-space hold (seeded from the hand socket), hand-socket transitions, and 3P `MasterWeapon`.
 - No hardcoded per-skin angles.
-- **Status: done.** 1P: barrel `1.0000`, trigger→index `<0.001 m`, foregrip→middle `<0.001 m`.
+- **Status: done.** 1P hold: barrel `1.0000`, trigger→index `<0.001 m`, foregrip→middle `<0.001 m`, gun on
+  `Camera`; transitions switch to `R_WeaponPoint`.
   Commits `b5a0ee5`, `edff6e8`, and the generic calibration commit.
 
 ### Phase 2 - hand alignment
 
 - Compose FP arm + GN gun clips.
 - Align the hands to the gun; 3P uses chain-3 IK solved onto the trigger/foregrip.
-- **Status: done.** 3P: trigger/foregrip contacts `0.01 cm`, barrel `1.0000`.
-- Test across the agent/weapon matrix: pending.
+- **Status: done.** 3P: trigger/foregrip contacts `0.01 cm`, barrel `1.0000`. Verified across the 18-scene matrix;
+  1P holds are on `Camera`, 1P transitions on `R_WeaponPoint`.
 
 ### Phase 3 - chroma/level
 
@@ -308,17 +315,18 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 
 - Auto-orient 3P weapon; detect optional 3P mesh; fallback to 1P.
 - Re-parent to `MasterWeapon`, IK both arms, parent the IK targets to the gun.
-- **Status: done** for Tejo, Jett, Raze and KAY/O with five weapon categories. Sidearms are detected and held
-  right-hand-only; a weapon-specific one-handed 3P pistol pose is optional polish.
+- **Status: done** for Tejo, Jett, Raze, KAY/O and Brimstone with seven weapon categories. Sidearms are detected and
+  held right-hand-only; a weapon-specific one-handed 3P pistol pose is optional polish.
 - Commit: `feat: calibrate 3P weapon attachment`.
 
 ### Phase 5 - rebuild fixtures
 
 - Rebuild Tejo/Primordium demo/1P/all-animations as the reference package.
 - Run the 10-15 scene matrix and render previews.
-- **Status: done.** The 710-action all-animations blend, demo, 1P, Gold 1P/3P and a 10-scene matrix are rebuilt in
-  `F:\tests\Tejo_Primordium_Vandal\Rebuild_20261210\` and `...\Gold_v3\`. It covers 4 agents × 5 weapon categories
-  (Vandal, Phantom, Sheriff, Operator, Judge), both views. Melee/buddies/SMG/LMG are optional extra categories.
+- **Status: done.** The 710-action all-animations blend, demo, 1P, Gold 1P/3P and an 18-scene matrix are rebuilt in
+  `F:\tests\Tejo_Primordium_Vandal\Rebuild_20261210\` and `...\Gold_v3\`. It covers 5 agents (Tejo/Jett/Raze/KAY-O/
+  Brimstone) and 7 weapon categories (Vandal, Phantom, Sheriff, Operator, Judge, Spectre SMG, Ares LMG), both views,
+  plus melee (Afterglow2 -> R_WeaponPoint) and gun buddy 809 (-> Gun_Buddy).
 - Commit: `test: rebuild generic weapon fixture matrix`.
 
 ### Phase 6 - regression and docs
@@ -327,13 +335,15 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 - No missing textures; portable packed blend.
 - Update `KNOWN_ISSUES.md`, README, and this plan.
 - **Status: done.** The rebuilt all-animations blend has 710 actions / 710 fake users / 710 action slots / 0 empty
-  frame ranges; the headless scene tests and the 10-scene matrix pass. A frame-by-frame visual sampling of every clip
-  is a residual review item, not an action-loss or slot failure.
+  frame ranges. `tests/calibration/regress_actions.py` samples 1077 frames and checks 69 calibrated hold actions:
+  **0 pose failures, 0 contact failures**. The headless scene tests and 18-scene matrix pass. A frame-by-frame visual
+  sampling of every clip remains a residual review item; the saved all-animations blend is a static IK snapshot, while
+  applying a hold action through the add-on re-solves the hold per pose.
 - Commit: `test: validate generic weapon/agent matrix`.
 
 ### Matrix results (2026-12-10)
 
-Four agents × five weapon categories, both views, shared core idle clips:
+Five agents x seven weapon categories, 18 scenes, both views, shared core idle clips:
 
 | Pair | View | barrel | right grip | left grip | material |
 |---|---|---:|---:|---:|---|
@@ -349,8 +359,13 @@ Four agents × five weapon categories, both views, shared core idle clips:
 | Tejo + Judge | FP | 1.00000 | 0.00000 | 0.00009 | `AutoShotgun_Cyberknight_v3_MI` |
 
 `*` Sidearms are detected and held right-hand-only; the left-hand foregrip check is not applicable. Full data:
-`tests/calibration/matrix-results.json`. The 1P calibration puts the trigger on the finger and uses the left-hand IK
-only for long-gun holds; reload/equip/inspect/fire disable the left IK.
+`tests/calibration/matrix-results.json`. All FP rows use the **`Camera`** socket; all TP rows use **`MasterWeapon`**.
+The camera-space hold is seeded from the hand-socket calibration; reload/equip/inspect/fire switch to `R_WeaponPoint` and disable the hold IK.
+
+Extended scenes (all pass): Tejo + Spectre Acrylic v3 (SMG), Tejo + Ares Alien Lv2 (LMG; ExportChoices level 1 is 0-based),
+Brimstone + Vandal Gold, Jett + Vandal v1/level 2 (the v1 style provided no StyleMaterials; base material name remained),
+melee Afterglow2 -> R_WeaponPoint, and gun buddy 809 -> Gun_Buddy. Full data: `tests/calibration/matrix-results.json` (18/18).
+
 
 ---
 
