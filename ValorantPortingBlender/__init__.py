@@ -119,7 +119,7 @@ def resolve_asset_path(path: str) -> str:
 
 
 def disk_path(path):
-    """Windows can't open files whose full path is longer than 260 characters (an app kept deep in folders gets long
+    r"""Windows can't open files whose full path is longer than 260 characters (an app kept deep in folders gets long
     asset paths); the long-path form (prefix \\?\) has no such limit and works for Blender's file and image loading."""
     if os.name != 'nt' or not path or len(path) < 240 or path.startswith(LONG_PATH_PREFIX):
         return path
