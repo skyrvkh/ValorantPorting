@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>GoldExport</AssemblyName>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="ValorantPorting">
+      <HintPath>..\..\ValorantPorting\bin\Release\net10.0-windows\ValorantPorting.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="CUE4Parse">
+      <HintPath>..\..\ValorantPorting\bin\Release\net10.0-windows\CUE4Parse.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="CUE4Parse-Conversion">
+      <HintPath>..\..\ValorantPorting\bin\Release\net10.0-windows\CUE4Parse-Conversion.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>..\..\ValorantPorting\bin\Release\net10.0-windows\Newtonsoft.Json.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="CommunityToolkit.Mvvm">
+      <HintPath>..\..\ValorantPorting\bin\Release\net10.0-windows\CommunityToolkit.Mvvm.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="Serilog">
+      <HintPath>..\..\ValorantPorting\bin\Release\net10.0-windows\Serilog.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="AdonisUI">
+      <HintPath>..\..\ValorantPorting\bin\Release\net10.0-windows\AdonisUI.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+    <Reference Include="AdonisUI.ClassicTheme">
+      <HintPath>..\..\ValorantPorting\bin\Release\net10.0-windows\AdonisUI.ClassicTheme.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
+
+
