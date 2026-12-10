@@ -1,0 +1,16 @@
+# Blender tests
+
+These run inside Blender 5.2 (headless) and cover the agent + gun scene animation fixes:
+
+- the scene timeline covers the longest animation instead of the last one,
+- a refused PSA import is not applied or recorded in presets,
+- a missing `SceneTarget` skips the step instead of importing an unattached gun,
+- an animation without a target uses the user's current selection.
+
+Run from the repository root:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python tests/blender/test_scene_animation.py
+```
+
+The script prints `ALL BLENDER SCENE TESTS PASSED` and exits non-zero on the first failed assertion.
