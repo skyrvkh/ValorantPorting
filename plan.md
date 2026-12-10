@@ -1,307 +1,349 @@
-# Plan — make Tejo + Primordium Vandal match the in-game 1P/3P view
+# Plan — generic in-game-accurate agent + weapon views
 
 Status: proposed  
-Scope: Blender add-on + app export data. **CUE4Parse stays read-only** (no parser changes, no fork changes).  
-Reference: user-provided in-game 1P screenshots (Prime Vandal and Primordium Gold).
+Scope: **all agents, guns, skins, chromas, upgrade levels and attachments** in the pak files. Tejo + Primordium
+Vandal is the first acceptance fixture, not a special case.  
+Constraints: CUE4Parse stays **read-only** (no parser changes, no branch/commit). Changes belong in the app export
+data and the Blender add-on. Blender 5.2, local VALORANT 13.11.
+
+Prompts for executing this plan: `prompts/GOAL_PROMPT.md` (full run) and `prompts/PHASE_PROMPT.md` (one phase at a
+time).
 
 ---
 
 ## 1. Goal
 
-Make the Blender fixture look like the game:
+Build one reusable pipeline that makes imported Valorant agents and weapons look like they do in game:
 
-- **1P**: Vandal in the lower-right of the view, receiver/stock visible, right hand on the grip, left hand on the foregrip, barrel aligned with the camera, and the Gold Primordium materials.
-- **3P**: Tejo holds the Vandal in the right hand, with the correct orientation/scale, no floating parts, and the same animation timing.
-- Keep the existing animation library (710 actions) and all combination tests working.
+- **1P**: any FP-arm model holding any gun, with the gun in the in-game lower-right framing, barrel toward the
+  crosshair, right hand on the grip and left hand on the foregrip/magazine.
+- **3P**: any agent holding any gun in the right hand, with correct orientation/scale and no floating parts.
+- Correct **chroma/upgrade-level** materials, including skins with attachments (scopes, silencers, magazines).
+- Preserve every applicable animation and combination: 1P/3P/character-select, upper/lower body, sequences,
+  reload/equip/fire/inspect, melee, abilities and gun buddies.
 
-The current package is a **data/validation fixture**, not an in-game-accurate view. That is documented in
-`F:\tests\Tejo_Primordium_Vandal\KNOWN_ISSUES.md`.
+Tejo + Primordium Vandal is the first reference pair because the mismatch is visible and reproducible. The same
+socket/orientation/chroma logic must work for the rest of the pak contents.
 
 ---
 
-## 2. Verified evidence
+## 2. What the example fixture proved
 
-### 2.1 Current 1P attachment is the hand/aim bone
+These measurements come from Tejo + Primordium but describe **generic assumptions** in the current pipeline.
 
-From `ValorantPortingBlender/__init__.py`:
+### 2.1 1P weapon attachment is hand-centric
+
+`ValorantPortingBlender/__init__.py`:
 
 - `WEAPON_SOCKET_BONE = "R_WeaponPoint"` (line 1035)
 - `WEAPON_SOCKET_ROTATION = Rotation(-π/2, Y) @ Rotation(-π/2, X)` (line 1037)
-- `attach_to_bone` applies a `CHILD_OF` constraint to the holder and bone (line 1060)
+- `attach_to_bone` uses one fixed bone/rotation for every weapon and view (line 1060)
 
-Measured on the imported Tejo FP arms (Blender 5.2):
+Measured on Tejo’s FP arms with the rifle idle pose:
 
-| Bone | Rest head | With FP rifle idle pose |
+| Bone | Rest head | Idle pose |
 |---|---|---:|
 | `R_WeaponPoint` | `(0.172, 0.000, 1.323)` | `(0.478, -0.115, 1.540)` |
 | `R_Hand` | `(0.078, -0.415, 1.149)` | `(0.434, -0.203, 1.509)` |
 | `L_Hand` | `(0.078, 0.415, 1.149)` | `(0.494, -0.053, 1.383)` |
 | `Camera` | `(0.000, 0.000, 1.674)` | `(0.000, 0.000, 1.674)` |
 
-`R_WeaponPoint` is an aim/weapon helper, not the right-hand grip. Attaching there puts the gun center/high.
+The gun barrel points roughly `+Y` while the FP camera forward is `+X`; the gun’s `Left_Hand_Target` is ~21 cm from
+the posed left hand. The current fixed rotation cannot produce the reference framing.
 
-### 2.2 The gun barrel is rotated 90° out of the camera axis
+### 2.2 No hand sockets; use bones/landmarks
 
-With the gun on `R_WeaponPoint` and the FP rifle idle pose:
-
-- gun object: `(0.239, -0.088, 1.323)`
-- `Muzzle` head: `(1.122, -0.085, 1.404)`
-- muzzle direction: approximately **`+Y`**
-- FP camera forward: **`+X`**
-- gun `Left_Hand_Target`: `(0.706, -0.086, 1.372)`
-- FP `L_Hand` in idle: `(0.494, -0.053, 1.383)`
-
-This is a concrete, measurable error: the barrel is 90° across the view instead of pointing forward, and the left-hand
-target is ~21 cm away from the posed left hand.
-
-### 2.3 There are no hand sockets to use instead
-
-CUE4Parse probe of the actual assets:
+CUE4Parse probe:
 
 - `FP_Cashew_S0_Skelmesh`: **0 mesh sockets, 0 skeleton sockets**
 - `TP_Cashew_S0_Skelmesh`: **0 mesh sockets, 0 skeleton sockets**
-- `GN_AK_Hellfire_Skelmesh`: **7 skeleton sockets** (`MuzzlePoint`, `Ejection_Shell`, `Magazine`,
+- `GN_AK_Hellfire_Skelmesh`: **7 gun sockets** (`MuzzlePoint`, `Ejection_Shell`, `Magazine`,
   `Left_Hand_TargetSocket`, `Stat_TrackSocket`, `BarrelSocket`, `Bullet1`)
 
-So the fix is **not** “use the missing WeaponPoint socket”; there is no socket on the FP/TP skeletons. The game-side
-weapon helper is the `R_WeaponPoint` bone; its orientation/offset and the pose are what need correcting.
+So “use the WeaponPoint socket” is not an option for FP/TP skeletons. The pipeline must use the bone
+(`R_WeaponPoint`) plus landmark-driven correction. Other agents/weapon skeletons may expose different landmarks;
+the implementation must discover them rather than assume exact names.
 
-### 2.4 Only a 1P gun mesh exists
+### 2.3 There is not always a dedicated 3P weapon mesh
 
-`ExportHelpers.GetHighestLevel` reads `Weapon 1P` / `Weapon 1P Cosmetic` only (lines 420-421).
-The Hellfire asset search found:
+`ExportHelpers.GetHighestLevel` reads `Weapon 1P` / `Weapon 1P Cosmetic` only (lines 420-421). Hellfire has
+`GN_AK_Hellfire_Skelmesh`, magazine and RedDot attachments, but **no** `TP_`/`GNTP_` Hellfire gun mesh. Other skins
+may differ; the pipeline must detect a 3P mesh when present and fall back to the 1P mesh when absent.
 
-- `GN_AK_Hellfire_Skelmesh` (1P gun)
-- magazine and RedDot attachments
-- **no** `TP_`/`GNTP_` Hellfire gun mesh
+### 2.4 Chroma/level is part of the visual match
 
-The 3P view must reuse the 1P mesh with a calibrated transform; a dedicated 3P mesh does not exist to export.
+The fixture used the Standard Primordium chroma; the reference is Gold (`AK_Hellfire_v3_PrimaryAsset`). Animations
+are shared, but materials/attachments differ. The generic pipeline must carry the selected chroma and upgrade level,
+not just the base skin asset.
 
-### 2.5 Wrong chroma
+### 2.5 1P needs both animation streams
 
-The fixture used the **Standard** chroma. The reference is the **Gold** variant:
-
-- `ShooterGame/Content/Equippables/Guns/Rifles/AK/Hellfire/Chromas/v3/AK_Hellfire_v3_PrimaryAsset`
-
-The animations are the same; the albedo/emissive materials are not.
-
-### 2.6 1P animation composition
-
-Equip/reload/inspect need the FP arm clip and the GN gun clip together. The current demo sometimes plays one without
-the other, and its 1P idle uses the chest pivot. The 1P camera must stay on the FP `Camera` bone; the gun must be
-positioned in that camera space.
+Equip/reload/inspect need the FP arm clip and the GN gun clip together; the current demo sometimes applies only one.
+The 1P camera must stay on the FP `Camera` bone while the gun is positioned in that camera space.
 
 ---
 
-## 3. Research: how FPS weapon rigs are normally built
+## 3. Generalization model
+
+### 3.1 Inputs
+
+- Agent: 3P body, 1P arms, character-select model; skeleton/proportions.
+- Weapon skin: base asset, selected chroma, upgrade level, attachments.
+- View: `TP`, `FP`, `CS`, `gun-only`.
+- Animation set: single, full-body (`_UB`/`_LB`), sequence/montage, additive.
+- Optional per-skin calibration override.
+
+### 3.2 Outputs
+
+- Correct rig/socket transform for the chosen view.
+- Gun attached with a deterministic socket profile.
+- FP arm + gun animation composition.
+- Materials from the selected chroma/level.
+- Manifest/validation data reusable by Blender, Unreal, Unity (via FBX).
+
+### 3.3 Category matrix
+
+The solution must be tested across categories, not just one rifle:
+
+| Category | Examples | Extra concerns |
+|---|---|---|
+| Rifles | Vandal, Phantom | scopes, silencers, mags |
+| Sidearms | Sheriff, Ghost | short barrels, recoil poses |
+| SMGs / LMGs | Spectre, Ares | large bodies, belts/mags |
+| Snipers | Operator, Outlaw | scopes, long barrels |
+| Shotguns | Shorty, Judge | break-action parts |
+| Melee | Knife, Karambit | `EQ_` animations, no muzzle |
+| Abilities | drone, turret, grenade | prop rigs, AB/ABTP clips |
+| Buddies | gun charms | attach to `Gun_Buddy` |
+
+Agents must include several skeleton families and at least one new agent (Tejo/Cashew, Jett/Wushu, Raze/Clay,
+KAY/O/Grenadier, plus a current agent).
+
+---
+
+## 4. Research and options
 
 Sources checked:
 
-- Unreal FPS convention: the right hand has a `WeaponPoint` socket/bone; the weapon is attached to it. The community
-  Blender tutorials attach the **gun to a weapon bone** and constrain the **right hand to the gun**, then the
-  **left hand to the magazine/foregrip**.
-- Blender FPS rigging tutorials: use a **camera-space weapon root**, place the weapon lower-right, align its barrel
-  with the camera's center diagonal, then animate/IK the hands. The weapon is not simply rigidly hand-parented.
-- This project’s app: the add-on currently uses a single `R_WeaponPoint` + fixed rotation for both views, which is why
-  the 1P pose is wrong.
-- CUE4Parse asset probe confirms no FP/TP hand sockets; the gun mesh has muzzle/mag/left-hand sockets.
+- Unreal FPS convention: right-hand `WeaponPoint`; the community Blender workflow attaches the weapon to a weapon
+  bone/root, then constrains the right hand to the weapon and the left hand to the foregrip/magazine.
+- Blender FPS rig practice: a **camera-space weapon root** in the lower-right, barrel aligned to the crosshair, hands
+  aligned to the weapon; rigid hand-parenting alone does not reproduce the view.
+- This repo: one fixed `R_WeaponPoint` rotation for all views; only 1P weapon meshes; no FP/TP hand sockets.
+- CUE4Parse probe: FP/TP sockets = 0; gun landmark sockets = 7.
 
-**Conclusion:** the correct architecture is a **camera-space 1P weapon socket with a computed orientation**, plus
-right/left hand alignment. A hardcoded 3P-style hand attachment cannot reproduce the reference.
+### Options
 
----
-
-## 4. Options considered
-
-| Option | Effort | Accuracy | Risk | Verdict |
+| Option | Effort | Generality | Risk | Verdict |
 |---|---:|---:|---|---|
-| A. Hardcode a second rotation (`FP_WEAPON_ROTATION`) | Low | Medium | Breaks per skin/pose; left hand still off | Not enough alone |
-| B. Data-driven 1P camera-space socket + muzzle alignment | Medium | High | Needs hand IK if FP pose doesn't reach | **Recommended** |
-| C. Parent gun to camera only | Low | Medium | Gun follows view, hands detach; no equip/reload hand motion | Rejected |
-| D. Use FP/TP skeleton sockets | Low | — | Probed: 0 sockets on FP/TP | Impossible |
-| E. Export a dedicated 3P gun mesh | Medium | High | No 3P Hellfire mesh exists | Not available |
-| F. Per-skin manual calibration | High | High | Unmaintainable for 100+ skins | Fallback only |
-| G. Keep current fixture and document | Zero | Low | User explicitly rejected the look | Not acceptable |
+| A. Add a second hardcoded 1P rotation | Low | Low | Breaks per skin/skeleton | Rejected alone |
+| B. Data-driven camera-space socket + muzzle/hand landmarks | Medium | High | Needs fallback for missing landmarks | **Recommended** |
+| C. Parent gun to camera only | Low | Medium | Hands detach; equip/reload lose hand motion | Rejected |
+| D. Use skeleton sockets named `WeaponPoint` | Low | — | FP/TP have no sockets | Impossible for sampled assets |
+| E. Export a 3P mesh for every skin | Medium | Medium | Many skins have no 3P mesh | Fallback only |
+| F. Per-skin manual calibration | High | High | Unmaintainable across the pak | Override only |
+| G. Keep current fixture | Zero | Low | Not in-game accurate | Rejected |
 
-Best path: **B**, with **Gold chroma** and **3P R_WeaponPoint calibration**. Use per-skin overrides only if a skin
-breaks the automatic alignment.
+**Best approach:** B, with E/F as fallbacks. The transform must be derived from the actual gun/agent landmarks and
+cached per skin/skeleton, not hardcoded for Tejo/Primordium.
 
 ---
 
 ## 5. Recommended architecture
 
-### 5.1 Add a view-aware weapon attachment
+### 5.1 View-aware weapon profile
 
-Introduce a view enum in the app/add-on message:
+Introduce a view/profile layer shared by the app and add-on:
 
-```
+```csharp
 enum WeaponView { ThirdPerson, FirstPerson }
+record WeaponSocketProfile(
+    WeaponView View,
+    string BaseBone,           // R_WeaponPoint for 3P; FP camera/weapon bone for 1P
+    Matrix4x4 Calibration,     // computed or per-skin override
+    bool UseCameraSpace,       // true for 1P
+    float Scale);
 ```
 
-- The scene/animation target already says `agent:TP` / `agent:FP`; infer the view from that, but make it explicit in
-  `BlenderExportSettings` so a standalone gun send can choose too.
-- Keep `R_WeaponPoint` for **3P**.
-- For **1P**, create a camera-space socket:
+- **3P**: base bone `R_WeaponPoint`; orientation from gun muzzle/barrel to agent aim/right-hand forward.
+- **1P**: camera-space socket under the FP `Camera` bone; orientation from muzzle to camera forward; position from
+  the right-hand/grip relationship.
+- Explicit `WeaponView` in `BlenderExportSettings`/scene step; infer from `agent:TP`/`agent:FP` when possible.
 
-```
-VP 1P Weapon Socket (Empty)
-  parent/constraint: FP rig, Camera bone
-  local transform: calibrated camera-space offset + rotation
-Gun object
-  parent/constraint: VP 1P Weapon Socket
-```
+### 5.2 Data-driven calibration
 
-The FP gun action (`GN_`) animates the gun inside that socket; the FP arm action animates the arms. This matches the
-standard FPS composition and the reference framing.
+At import time, for each gun:
 
-### 5.2 Data-driven orientation (not a magic angle)
+1. Find the barrel axis from the gun skeleton:
+   - `Muzzle`/`MuzzlePoint` bone or `BarrelSocket`; fallback to the longest axis of the gun mesh.
+2. Desired forward:
+   - 1P: FP camera forward.
+   - 3P: agent weapon/aim forward or right-hand forward.
+3. Compute the shortest rotation from barrel axis to desired forward; apply to the socket inverse matrix.
+4. Place the gun so its grip (`Magazine_Main`/`Root`/grip landmark) is at `R_Hand`; for 1P, offset into the
+   lower-right camera space.
+5. Align the left hand to the gun’s `Left_Hand_Target`/foregrip. If the baked FP pose does not reach it, add a
+   minimal hand IK/Child Of correction.
+6. Cache the resulting profile by gun/skin + agent skeleton + view; use a per-skin override only when auto-alignment
+   fails.
 
-At import time:
+### 5.3 Chroma and level
 
-1. Get the gun barrel direction from the gun's `Muzzle`/`BarrelSocket` bone or from `Muzzle` head − `Root` head.
-2. Desired direction:
-   - 1P: camera forward (`Camera` bone / camera object).
-   - 3P: agent's weapon/aim direction or the right-hand forward.
-3. Compute the shortest rotation from the barrel direction to the desired direction and apply it to the socket
-   inverse matrix.
-4. Position the gun so its grip (the `Magazine_Main`/grip area) sits at `R_Hand`; for 1P, offset it into the lower-right
-   camera space.
-5. Verify the **left-hand target** from the gun (`Left_Hand_TargetSocket` / `Left_Hand_Target`) against the FP
-   `L_Hand`; if the pose does not reach it, add:
-   - a Child Of/IK constraint for the left hand, or
-   - a small per-arm corrective transform.
-6. Store the computed transform in the scene/settings so applying/reapplying animations is deterministic.
+- Carry the selected chroma and upgrade level through the export message.
+- Export the selected chroma’s materials (`AK_Hellfire_v3` for the Gold reference) for the gun, magazine, RedDot and
+  other attachments.
+- Validate that no Standard-chroma material leaks into a Gold scene.
 
-This is superior to a fixed `-90°` correction because the correction is derived from the asset, not guessed, and works
-across skins/poses.
+### 5.4 3P fallback
 
-### 5.3 Gold chroma
-
-- Export the **v3 Gold** chroma (not Standard).
-- Use `chromas[3]` / `AK_Hellfire_v3_PrimaryAsset` in the fixture and test scene.
-- Keep the app’s existing chroma selector; default the fixture to Gold for the reference comparison.
-- Re-check material overrides for the gun, magazine, RedDot and attachments.
-
-### 5.4 3P
-
-- Keep the gun attached to `R_WeaponPoint`; compute orientation from the gun muzzle to the agent's aim/right-hand
-  forward instead of the fixed `WEAPON_SOCKET_ROTATION`.
-- Use the only available gun mesh (`GN_AK_Hellfire_Skelmesh`); no dedicated 3P mesh exists.
-- Validate scale and hand fit; apply a per-skin offset only if needed.
+- Detect a dedicated 3P mesh when present; otherwise use the 1P mesh with a calibrated scale/orientation.
+- Attach to `R_WeaponPoint`; validate hand fit and no floating parts.
 
 ### 5.5 Keep the animation library independent
 
-Do **not** rebuild all 710 PSAs for each visual tweak. Keep:
+Do not rebuild all PSAs for every visual iteration. Use:
 
-- `Assets` cache for meshes/materials.
-- A small **calibration blend** with Tejo + one Gold Vandal.
-- The existing 710-action library; rebuild only the final demo/all-animations blends after calibration.
+- a small **parameterized calibration scene** (agent codename + skin asset + chroma/level),
+- the existing 710-action library,
+- final rebuild only after the socket/pose is accepted.
 
 ---
 
-## 6. Phased implementation
+## 6. Test matrix
 
-Each phase is a small, buildable commit.
+### Agents
 
-### Phase 0 — calibration harness
+- Tejo (`Cashew`) — initial fixture.
+- Jett (`Wushu`) — different FP/TP proportions.
+- Raze (`Clay`) — different body/FP arms.
+- KAY/O (`Grenadier`) — mechanical/FP differences.
+- One current/new agent from 13.11.
 
-- `F:\tests\Tejo_Primordium_Vandal\calibration` scene with Tejo TP/FP, Gold Vandal, FP camera, one idle/reload.
-- Script prints:
-  - barrel vs camera dot product,
-  - `R_Hand` ↔ gun grip distance,
-  - `L_Hand` ↔ `Left_Hand_Target` distance.
-- Acceptance: numbers are recorded before/after.
+### Weapons/skins
 
-### Phase 1 — view-aware socket
+- Primordium Vandal (`AK_Hellfire`) — Gold v3, Level 4, RedDot.
+- A Phantom skin with a scope/level variant.
+- Sheriff/Ghost sidearm.
+- Operator/Outlaw sniper (scope).
+- Shorty/Judge shotgun.
+- Melee (knife).
+- One gun buddy.
 
-- App: add `WeaponView` to `BlenderExportSettings`/scene step.
-- Add-on: add `attach_weapon_view(...)`:
-  - 3P: `R_WeaponPoint` + correction.
-  - 1P: camera-space empty + correction.
-- Test with FP idle, TP idle, one reload.
+### Views/animations
 
-### Phase 2 — 1P hand alignment
+For each pair, test at least:
 
-- Apply FP arm + GN gun clips together.
-- If left hand is off, add a minimal IK/constraint to the gun's `Left_Hand_Target`/foregrip.
-- Acceptance: hands on grip/foregrip across idle/equip/reload/inspect.
+- 1P idle, equip, fire, reload, inspect.
+- 3P idle, equip, reload (`GNTP_` when present).
+- Full-body `_UB`/`_LB` pair.
+- One sequence/montage.
+- Additive flagged separately.
 
-### Phase 3 — Gold chroma
+Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 
-- Export v3 Gold materials for the Vandal, magazine, RedDot and attachments.
-- Rebuild the calibration scene; compare against the reference screenshot.
+---
 
-### Phase 4 — 3P calibration
+## 7. Phased implementation (small commits)
 
-- Compute 3P weapon orientation from muzzle vs aim; adjust scale/offset.
-- Check gun in right hand, no floating magazine/scope.
+### Phase 0 — parameterized calibration harness
+
+- CLI/scene takes agent path/codename, gun/skin path, chroma/level, view.
+- Prints barrel·forward, right-hand/grip distance, left-hand/foregrip distance, scale.
+- Runs first on Tejo + Primordium Gold; then Jett/Raze/KAY-O + a sidearm/rifle.
+- Commit: `test: add generic weapon calibration harness`.
+
+### Phase 1 — view-aware attachment
+
+- Add `WeaponView`/profile to export data.
+- Implement 1P camera-space socket and 3P `R_WeaponPoint` path.
+- No hardcoded per-skin angles.
+- Commit: `feat: add view-aware weapon socket profiles`.
+
+### Phase 2 — hand alignment
+
+- Compose FP arm + GN gun clips.
+- Align left hand to gun target; add minimal IK/constraint fallback.
+- Commit: `feat: align 1P hands to the weapon`.
+- Test across the agent/weapon matrix.
+
+### Phase 3 — chroma/level
+
+- Carry and export selected chroma/level.
+- Gold v3 reference materials; attachment overrides.
+- Commit: `feat: export selected chroma and upgrade level`.
+
+### Phase 4 — 3P calibration/fallback
+
+- Auto-orient 3P weapon; detect optional 3P mesh; fallback to 1P.
+- Commit: `feat: calibrate 3P weapon attachment`.
 
 ### Phase 5 — rebuild fixtures
 
-- Rebuild `Tejo_Primordium_Vandal.blend`, `_1P.blend`, `_AllAnimations.blend`.
-- Re-render 1P/3P previews.
-- Update `KNOWN_ISSUES.md`/README; remove the “not accurate” caveat once verified.
+- Rebuild Tejo/Primordium demo/1P/all-animations as the reference package.
+- Run the 10–15 scene matrix and render previews.
+- Commit: `test: rebuild generic weapon fixture matrix`.
 
-### Phase 6 — regression tests
+### Phase 6 — regression and docs
 
-- 710 actions still import with fake users.
-- 1P/3P combination matrix still passes.
-- Texture pack/portability check.
-- Side-by-side screenshot review.
-
----
-
-## 7. Acceptance criteria
-
-### Automatic checks
-
-- **1P barrel alignment:** `dot(barrel_dir, camera_forward) > 0.98`.
-- **Right hand/grip:** distance `< 3 cm` in Blender units.
-- **Left hand/foregrip:** distance `< 5 cm` (or a documented IK tolerance).
-- **3P:** gun barrel within a small angle of the agent's aim; no attachment errors; magazine/scope attached.
-- **Materials:** gold albedo/emissive present; no Standard-chroma materials on the Gold scene.
-- **Actions:** all 710 actions present with fake users; 1P/3P combination matrix passes.
-
-### Visual checks (manual)
-
-- 1P idle/equip/fire/reload/inspect match the reference framing: receiver lower-right, hands on gun, barrel toward the
-  crosshair.
-- 3P Tejo holds the gun naturally in the right hand.
-- Gold Primordium color matches the reference.
+- 710 actions fake-user check, action slot/NLA, full-body/sequence/additive.
+- No missing textures; portable packed blend.
+- Update `KNOWN_ISSUES.md`, README, and this plan.
+- Commit: `test: validate generic weapon/agent matrix`.
 
 ---
 
-## 8. Risks and mitigations
+## 8. Acceptance criteria
+
+### Numeric
+
+- `dot(barrel_dir, forward) > 0.98` for 1P and 3P.
+- Right-hand/grip distance `< 3 cm`; left-hand/foregrip `< 5 cm` (or documented IK tolerance).
+- Gun scale within 2–3% of reference.
+- No floating magazine/scope/attachment; all attachment constraints valid.
+- Gold materials present; no Standard-chroma material in the Gold scene.
+- 710 actions present with fake users; matrix scenes pass.
+
+### Visual
+
+- 1P: lower-right receiver, barrel toward crosshair, hands on grip/foregrip.
+- 3P: natural right-hand grip, correct orientation/scale.
+- Side-by-side reference check for Tejo + Primordium Gold and at least 5 other pairs.
+
+---
+
+## 9. Risks and mitigations
 
 | Risk | Mitigation |
 |---|---|
-| FP arm animation does not reach the gun/foregrip | Add a dedicated IK/Child Of correction for the left hand; keep it additive only when needed |
-| Camera-space socket differs per skin | Compute from muzzle/right-hand; per-skin override only as fallback |
-| No 3P mesh | Reuse 1P mesh and calibrate; document the approximation |
-| Blender 5 action-slot/stale-action issues | Always set `action_slot`; fake users; test switching actions |
-| Gold materials/attachments differ | Re-export v3; verify magazine/RedDot overrides |
-| Rebuilding 710 actions is slow | Separate calibration scene; only rebuild final files |
-| CUE4Parse scope | No CUE4Parse changes; all fixes in app/add-on/export data |
+| Different agents/skeletons behave differently | Per-skeleton profile + matrix testing; cache |
+| Gun landmark names vary | Discover `Muzzle`/`Barrel`/grip/left-hand by name patterns; fallback to mesh axes |
+| FP pose doesn’t reach the foregrip | Minimal hand IK/correction; per-agent fallback |
+| No 3P mesh | Detect and fall back to 1P mesh; document |
+| Chroma/attachment materials vary | Export selected chroma/level; validate material paths |
+| Blender 5 action slot/NLA | Always set slots, fake users; tests |
+| Rebuilding 710 actions is slow | Calibration scene first, final rebuild only |
+| CUE4Parse scope | No parser changes; app/add-on only |
 
 ---
 
-## 9. Deliverables
+## 10. Deliverables
 
-- `docs/`/repo code changes for `WeaponView` and camera-space socket.
-- Gold Primordium calibration scene.
-- Rebuilt `F:\tests\Tejo_Primordium_Vandal*` blends.
-- Updated previews and `KNOWN_ISSUES.md`.
-- Validation JSON with the numeric checks above.
+- Generic `WeaponView`/socket profile implementation in app/add-on.
+- Parameterized calibration harness.
+- 10–15 scene test matrix across agents/weapons.
+- Rebuilt Tejo/Primordium reference package + previews (first fixture only).
+- Generic test matrix across agents/weapons/categories.
+- Numeric/visual validation report.
+- Updated docs and prompts (`prompts/GOAL_PROMPT.md`, `prompts/PHASE_PROMPT.md`).
 
 ---
 
-## 10. References (verified during research)
+## 11. References
 
 - `ValorantPortingBlender/__init__.py`: `WEAPON_SOCKET_BONE` (1035), `WEAPON_SOCKET_ROTATION` (1037),
   `attach_to_bone` (1060), `add_first_person_camera` (776).
 - `ValorantPorting/Export/ExportHelpers.cs`: only `Weapon 1P` / `Weapon 1P Cosmetic` (420-421).
-- `ValorantPorting/ViewModels/MainViewModel.Scene.cs`: scene targets `agent:TP`/`FP` and `gun` (379-445).
+- `ValorantPorting/ViewModels/MainViewModel.Scene.cs`: `agent:TP`/`agent:FP`/`gun` targets (379-445).
 - CUE4Parse probe: FP/TP skeletons 0 sockets; gun skeleton 7 sockets; no 3P Hellfire mesh.
-- Blender 5.2 measurements: `R_WeaponPoint`/`R_Hand`/`L_Hand`/`Muzzle`/`Left_Hand_Target` above.
-- Community FPS rig practice: weapon in camera space, right hand constrained to the weapon, left hand to the
-  foregrip/magazine; hard hand-parenting alone does not reproduce the in-game view.
+- Blender measurements: `R_WeaponPoint`/`R_Hand`/`L_Hand`/`Muzzle`/`Left_Hand_Target` above.
+- Community FPS rig practice: camera-space weapon root + right hand to weapon + left hand to foregrip.

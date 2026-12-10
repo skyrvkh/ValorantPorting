@@ -1,5 +1,9 @@
 # Tejo + Primordium Vandal animation test
 
+> **Scope:** Tejo + Primordium Vandal is the first **example/reference fixture**, not a special case. The socket,
+> orientation, FP/GN composition and chroma lessons apply to every agent and gun in the pak files. The generic
+> remediation plan is `plan.md`; the reusable prompts are in `prompts/`.
+
 Date: 2026-12-10  
 Game: VALORANT 13.11, local PC install  
 Parser: CUE4Parse `6d8799ac` used read-only (no CUE4Parse changes, branches or commits)  
@@ -61,7 +65,13 @@ up in `%TEMP%\opencode\blender-addon-backup-20261210`.
 
 ## Known gaps
 
+These are properties of the current generic pipeline, not Tejo/Primordium-only cases:
+
 - Additive clips cannot be exported standalone by design; use them as layers over a base animation.
+- 1P weapon placement uses a fixed `R_WeaponPoint` transform; it needs the generic camera-space/landmark calibration
+  described in `plan.md` before the result is in-game accurate.
+- The fixture uses the Standard chroma; the generic pipeline must carry the selected chroma/level (Gold v3 for the
+  reference image).
 - Ability-prop rigs (35 clips) are not part of this scene; the PSAs are available for a separate ability test.
 - PSK/PSA are Unreal-native. For Unity, import the Blender scene/FBX route; the CSV preserves clip names and
   grouping.
