@@ -75,16 +75,23 @@ public static class ExportHelpers
     
     public static void GunBuddy(List<ExportPart> exportParts, UObject asset)
     {
-        if (asset.TryGetValue(out UObject charm, "Charm"))
+        // Older buddies put the mesh directly on "Charm"; newer ones point at a "CharmAttachment" blueprint whose
+        // CDO holds the actual "Charm" mesh (GunBuddy_809_Lv1 -> Gunbuddy_Attachment_809_C -> GN_Buddies_Charm_809).
+        var charm = asset.GetOrDefault<UObject>("Charm");
+        if (charm == null && asset.TryGetValue(out UObject attachment, "CharmAttachment"))
         {
-            if (charm is UStaticMesh staticMesh)
-            {
-                SMesh(staticMesh, exportParts);
-            }
-            else if (charm is USkeletalMesh skeletalMesh)
-            {
-                Mesh(skeletalMesh, exportParts);
-            }
+            var attachmentObject = attachment is UBlueprintGeneratedClass attachmentClass
+                ? attachmentClass.ClassDefaultObject.Load()
+                : attachment;
+            charm = attachmentObject?.GetOrDefault<UObject>("Charm");
+        }
+        if (charm is UStaticMesh staticMesh)
+        {
+            SMesh(staticMesh, exportParts);
+        }
+        else if (charm is USkeletalMesh skeletalMesh)
+        {
+            Mesh(skeletalMesh, exportParts);
         }
     }
     
