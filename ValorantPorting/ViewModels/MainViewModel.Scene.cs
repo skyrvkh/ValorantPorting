@@ -376,17 +376,22 @@ public partial class MainViewModel
 
         // the agent armature the gun and the agent animation go on: the animation's model, else 3rd person if exported
         var agentModels = SceneAgent?.Choices.Models ?? ECharacterModels.All;
-        var rig = withSteps?.AgentRig ?? SceneAgentAnimation?.Model ??
-                  (agentModels.HasFlag(ECharacterModels.ThirdPerson) ? "TP" : agentModels.HasFlag(ECharacterModels.FirstPerson) ? "FP" : "CS");
+        var rig = withSteps?.AgentRig ?? SceneAgentAnimation?.Model;
+        // no agent animation: a 1st person gun animation still needs the 1st person arms, or it plays on the 3rd
+        // person body and doesn't line up
+        if (rig is null && SceneGunAnimation is { } gunOnly && gunOnly.Model == "GN" &&
+            agentModels.HasFlag(ECharacterModels.FirstPerson))
+            rig = "FP";
+        rig ??= agentModels.HasFlag(ECharacterModels.ThirdPerson) ? "TP" :
+                agentModels.HasFlag(ECharacterModels.FirstPerson) ? "FP" : "CS";
         var warnings = new List<string>();
         var sendGunAnimation = true;
         // a gun animation made for the other view (1st / 3rd person): a different animation, with its own timing.
         // Riot only made 3rd person gun animations where the gun's parts visibly move in 3rd person (an Operator's
         // bolt); a Vandal equip has none: in game the gun just moves with the hands.
-        if (SceneAgentAnimation is { } agentPick && SceneGunAnimation is { Item: { } gunItem } gunPick &&
-            (agentPick.Model == "FP") != (gunPick.Model == "GN"))
+        if (SceneGunAnimation is { Item: { } gunItem } gunPick && (rig == "FP") != (gunPick.Model == "GN"))
         {
-            switch (AskAboutGunView(agentPick, gunItem, gunPick.Model))
+            switch (AskAboutGunView(rig, gunItem, gunPick.Model))
             {
                 case MessageBoxResult.Yes:
                     sendGunAnimation = false;
@@ -400,8 +405,8 @@ public partial class MainViewModel
 
         var needed = rig switch { "TP" => ECharacterModels.ThirdPerson, "FP" => ECharacterModels.FirstPerson, _ => ECharacterModels.CharacterSelect };
         if (SceneAgent != null && !agentModels.HasFlag(needed))
-            warnings.Add($"The agent animation is for the {ModelOptions.First(o => o.Key == needed).Value} model, which isn't in the agent's " +
-                         "\"Models\" choice: it will be skipped.");
+            warnings.Add($"The scene's animations use the {ModelOptions.First(o => o.Key == needed).Value} model, which isn't in the agent's " +
+                         "\"Models\" choice: they will be skipped.");
         if (SceneAgent is null && SceneAgentAnimation != null)
             warnings.Add("There's no agent in the scene: the agent animation goes on the agent armature selected in Blender.");
         if (SceneGun is null && SceneGunAnimation != null)
@@ -462,11 +467,11 @@ public partial class MainViewModel
         }
     }
 
-    // The scene's agent animation is 3rd person and the gun's 1st person (or the reverse): explains what that means
-    // and asks. Yes = send without the gun animation, No = send it anyway, Cancel = go back.
-    private MessageBoxResult AskAboutGunView(SceneAnimation agentPick, AnimationItem gunItem, string gunModel)
+    // The scene's agent rig is 3rd person and the gun's animation 1st person (or the reverse): explains what that
+    // means and asks. Yes = send without the gun animation, No = send it anyway, Cancel = go back.
+    private MessageBoxResult AskAboutGunView(string agentModel, AnimationItem gunItem, string gunModel)
     {
-        var agentView = agentPick.Model == "FP" ? "1st" : "3rd";
+        var agentView = agentModel == "FP" ? "1st" : "3rd";
         var gunView = gunModel == "GN" ? "1st" : "3rd";
         var action = gunItem.Name.Split('_').Last(); // Equip, Reload, Inspect, ...
         var otherName = gunModel == "GN" ? "GNTP_" + gunItem.Name["GN_".Length..] : "GN_" + gunItem.Name["GNTP_".Length..];
@@ -475,11 +480,11 @@ public partial class MainViewModel
         string text;
         if (other != null)
         {
-            text = $"The agent animation is {agentView} person, but \"{gunItem.Title}\" is the gun's {gunView} person animation: it's timed " +
+            text = $"The scene's agent is {agentView} person, but \"{gunItem.Title}\" is the gun's {gunView} person animation: it's timed " +
                    $"for the {gunView} person view, so it won't line up.\n\nThis gun has the right one: \"{other.Title}\" ({other.ModelTag}). " +
                    "Add that one to the scene instead (Animations tab > Add to scene).";
         }
-        else if (agentPick.Model != "FP")
+        else if (agentModel != "FP")
         {
             // which guns have a 3rd person gun animation for this action, from the game files
             var guns = Animations.Where(a => a.Name.StartsWith("GNTP_", StringComparison.OrdinalIgnoreCase) &&
@@ -492,7 +497,7 @@ public partial class MainViewModel
         }
         else
         {
-            text = $"The agent animation is 1st person, but \"{gunItem.Title}\" is the gun's 3rd person animation, and this gun has no " +
+            text = $"The scene's agent is 1st person, but \"{gunItem.Title}\" is the gun's 3rd person animation, and this gun has no " +
                    "1st person version of it: it won't line up with the arms.";
         }
 
