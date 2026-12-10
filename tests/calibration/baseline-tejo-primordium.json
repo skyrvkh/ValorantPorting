@@ -1,0 +1,40 @@
+{
+  "agent": "FP_Cashew_S0_Skelmesh_LOD0.ao",
+  "gun": "GN_AK_Hellfire_Skelmesh_LOD0.ao",
+  "camera": "1st person camera",
+  "agent_action": "vandal-fp :: FP_Core_AK_Hellfire_Reload_Montage_Lv3",
+  "gun_action": null,
+  "barrel": [
+    0.9434,
+    -0.1474,
+    0.2971
+  ],
+  "camera_forward": [
+    1.0,
+    0.0,
+    -0.0
+  ],
+  "barrel_dot_forward": 0.9434,
+  "right_hand": [
+    0.2662,
+    -0.1492,
+    1.4165
+  ],
+  "left_hand": [
+    0.6761,
+    -0.0368,
+    1.4535
+  ],
+  "gun_left_target": [
+    0.7599,
+    -0.2069,
+    1.6313
+  ],
+  "right_hand_to_grip_m": 0.0891,
+  "left_hand_to_target_m": 0.2599,
+  "gun_scale": [
+    1.0,
+    1.0,
+    1.0
+  ]
+}
