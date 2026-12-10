@@ -53,6 +53,27 @@ public static class BlenderAddonInstaller
         }
     }
 
+    // ---- UsmapGen (local mappings from the game executable)
+
+    // Puts the built-in UsmapGen next to the app and returns its path. Null when this build doesn't have it (dev
+    // build): the caller then falls back to the downloaded mappings.
+    public static string? EnsureUsmapGen()
+    {
+        try
+        {
+            if (Resource("usmapgen.exe") is not { } bytes) return null;
+            var target = Path.Combine(AppFolder, "usmapgen.exe");
+            if (!File.Exists(target) || !SHA256.HashData(File.ReadAllBytes(target)).SequenceEqual(SHA256.HashData(bytes)))
+                File.WriteAllBytes(target, bytes);
+            return target;
+        }
+        catch (Exception ex)
+        {
+            AppLog.Warning($"Could not unpack usmapgen.exe next to the app ({ex.Message}); downloaded mappings will be used.");
+            return null;
+        }
+    }
+
     // ---- the Blender add-on
 
     private static byte[]? AddonZip => Resource("ValorantPortingBlender.zip");
