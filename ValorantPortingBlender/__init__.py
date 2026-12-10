@@ -1059,7 +1059,13 @@ def unreal_bone_frame(armature, bone_name):
 
 def attach_to_bone(child, holder, bone_name, socket_rotation, place):
     """Snap an imported gun/buddy onto a bone of the selected armature so it follows its animations."""
-    if child is None or holder is None or child == holder or bone_name not in holder.data.bones:
+    if child is None or holder is None or child == holder:
+        return False
+    if bone_name not in holder.data.bones:
+        message = (f"{holder.name} has no \"{bone_name}\" bone, so the model couldn't be attached. "
+                   "Select the agent's 3rd or 1st person armature (the one with the hand bones), then send it again.")
+        Log.error(message)
+        show_message(message, icon='ERROR')
         return False
     for old in [c for c in child.constraints if c.type == 'CHILD_OF']:
         child.constraints.remove(old)

@@ -7,6 +7,7 @@ Run:
 
 import sys
 import bpy
+from mathutils import Matrix
 
 sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[2]))
 import ValorantPortingBlender as vp
@@ -77,5 +78,13 @@ assert events, events
 assert events[0] == ("anim", None, False), events
 assert not any(event[0] == "select" and event[1] is None for event in events[:-1]), events
 print("PASS targetless animation keeps the selection")
+
+# 5. A missing hand socket is a visible error, not a silently unattached gun.
+bpy.ops.mesh.primitive_cube_add()
+cube = bpy.context.object
+messages.clear()
+assert vp.attach_to_bone(cube, selected, "R_WeaponPoint", Matrix(), "hand") is False
+assert messages, "no user-facing message for the missing hand socket"
+print("PASS missing hand socket is reported")
 
 print("ALL BLENDER SCENE TESTS PASSED")
