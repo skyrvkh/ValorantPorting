@@ -1,0 +1,28 @@
+{
+  "phase": 1,
+  "fixture": "Tejo + Primordium Vandal",
+  "view": "FP",
+  "agent": "FP_Cashew_S0_Skelmesh_LOD0.ao",
+  "gun": "GN_AK_Hellfire_Skelmesh_LOD0.ao",
+  "actions": [
+    "FP_Core_AK_Hellfire_Reload_Montage_Lv3",
+    "GN_Core_AK_S0_Reload"
+  ],
+  "before": {
+    "barrel_dot_forward": 0.9434,
+    "right_hand_to_grip_m": 0.0891,
+    "left_hand_to_target_m": 0.2599
+  },
+  "after": {
+    "barrel_dot_forward": 0.9649,
+    "right_hand_to_grip_m": 0.0,
+    "left_hand_to_target_m": 0.1957
+  },
+  "acceptance": {
+    "barrel_dot_forward_gt_0_98": false,
+    "right_hand_to_grip_lt_0_03": true,
+    "left_hand_to_target_lt_0_05": false
+  },
+  "result": "PARTIAL — hand-parented socket cannot keep camera alignment across frames",
+  "next": "Implement the camera-space 1P socket from plan.md Phase 1/2; do not tune the hand-parented path further."
+}
