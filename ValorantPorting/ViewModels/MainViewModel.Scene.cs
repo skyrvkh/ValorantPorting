@@ -422,8 +422,10 @@ public partial class MainViewModel
         {
             var timer = Stopwatch.StartNew();
             var steps = new List<object>();
+            // only the model the scene animates: all three would leave the others standing at rest next to the gun
+            ECharacterModels? sceneModel = SceneAgent != null && agentModels.HasFlag(needed) ? needed : null;
             if (SceneAgent is { } agent)
-                steps.Add(BlenderService.ExportMessage(await ExportSceneAsset(agent), SceneSettings(agent, "agent", null)));
+                steps.Add(BlenderService.ExportMessage(await ExportSceneAsset(agent, sceneModel), SceneSettings(agent, "agent", null)));
             if (SceneGun is { } gun)
                 steps.Add(BlenderService.ExportMessage(await ExportSceneAsset(gun), SceneSettings(gun, "gun", SceneAgent != null ? $"agent:{rig}" : null)));
             if (SceneAbility is { } ability && await ExportAbilityData(ability) is { } abilityData)
@@ -506,7 +508,7 @@ public partial class MainViewModel
             "About the gun animation", MessageBoxButton.YesNoCancel, MessageBoxImage.Information);
     }
 
-    private static async Task<ExportData> ExportSceneAsset(SceneAsset asset)
+    private static async Task<ExportData> ExportSceneAsset(SceneAsset asset, ECharacterModels? onlyModels = null)
     {
         // the item's game data is loaded again when needed (tiles free it when another one is clicked); a load can
         // fail while the game files are busy, so try again before giving up
@@ -519,7 +521,10 @@ public partial class MainViewModel
 
         if (main is null || main.Properties.Count == 0)
             throw new InvalidOperationException($"{asset.Name} couldn't be read from the game files; click it once in its tab and send the scene again.");
-        var data = await ExportData.Create(asset.Item.Asset, asset.Type, asset.Style!, asset.Choices, main);
+        var choices = onlyModels is { } models && asset.Type == EAssetType.Character
+            ? asset.Choices with { Models = models }
+            : asset.Choices;
+        var data = await ExportData.Create(asset.Item.Asset, asset.Type, asset.Style!, choices, main);
         data.Name = asset.Name;
         return data;
     }
