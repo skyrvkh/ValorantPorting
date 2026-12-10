@@ -55,7 +55,12 @@ actually in the palm.
 | View | `barrel_dot_forward` | `right_grip_m` | bone | `left_grip_m` | bone |
 |---|---:|---:|---|---:|---|
 | 1P (FP arms) | 1.0000 | 0.0171 | `R_Index1` | 0.0313 | `L_Middle1` |
-| 3P (TP body) | 0.9954 | 0.0001 | `R_Middle1` | 0.0001 | `L_Middle1` |
+| 3P (TP body) | 1.0000 | 0.0001 | `R_Middle1` | 0.0001 | `L_Middle1` |
 
 Both pass the finger-contact acceptance. The 3P result is produced by the add-on's procedural two-hand IK; the 1P
 result is the real FP arm pose with the gun's barrel aligned to the camera and its grip in the right hand.
+
+These are **hold** measurements (idle/ADS). Reload, equip and inspect intentionally move the hands and tilt the gun;
+validate those as animation transitions (barrel direction and hand travel over time), not against the idle grip
+tolerance. On the Tejo reload clip the right index stays ~1–1.4 cm from the trigger, while the left hand leaves the
+foregrip to perform the reload.

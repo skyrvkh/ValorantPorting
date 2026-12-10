@@ -26,7 +26,7 @@
       "agent": "TP_Cashew_S0_Skelmesh_LOD0.ao",
       "gun": "GN_AK_Hellfire_Skelmesh_LOD0.ao",
       "action": "TP_Core_Idle (upper + lower)",
-      "barrel_dot_forward": 0.9954,
+      "barrel_dot_forward": 1.0000,
       "right_grip_m": 0.0001,
       "right_bone": "R_Middle1",
       "left_grip_m": 0.0001,

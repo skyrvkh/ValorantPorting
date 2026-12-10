@@ -54,7 +54,7 @@ is ~10 cm behind the trigger; the fingers are the contact points. Re-measured wi
 
 | Metric | 1P | 3P |
 |---|---:|---:|
-| barrel dot forward | **1.0000** | **0.9954** |
+| barrel dot forward | **1.0000** | **1.0000** |
 | trigger → nearest right finger | **0.0171 m** (`R_Index1`) | **0.0001 m** (`R_Middle1`) |
 | foregrip → nearest left finger | **0.0313 m** (`L_Middle1`) | **0.0001 m** (`L_Middle1`) |
 | gun scale | 1.0 | 1.0 |
@@ -66,8 +66,12 @@ is ~10 cm behind the trigger; the fingers are the contact points. Re-measured wi
   fingers land on the trigger and foregrip, and the IK targets are parented to the gun so they follow its animations.
 - Validated blends:
   `F:\tests\Tejo_Primordium_Vandal\Calibration\Tejo_Primordium_1P_Fixed.blend` and
-  `..._3P_Fixed.blend`. The earlier demo/1P/all-animations blends predate this calibration and are stale.
-- Calibration harness: `tests/calibration/measure_weapon.py`; builder: `tests/calibration/build_fixture.py`.
+  `..._3P_Fixed.blend`. A small rebuilt demo/1P pair with fresh previews is in
+  `F:\tests\Tejo_Primordium_Vandal\Rebuild_20261210\`. The earlier demo/1P/all-animations blends predate this
+  calibration and are stale.
+- Calibration harness: `tests/calibration/measure_weapon.py`; builders: `tests/calibration/build_fixture.py` and
+  `tests/calibration/rebuild_demo.py`.
+- The table is the idle hold. Reload/equip/inspect intentionally move the hands/gun; validate them as transitions.
 
 ## Local artifacts (this machine)
 

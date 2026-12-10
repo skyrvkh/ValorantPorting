@@ -17,7 +17,7 @@ time).
 | 1 view-aware attachment | **done** | 1P barrel dot `1.0000`; trigger→index `1.71 cm`; foregrip→middle `3.13 cm` |
 | 2 hand alignment | **done** | 1P finger contacts above; 3P IK trigger/foregrip contacts `0.01 cm` |
 | 3 chroma/level | **partial** | app already carries `style` + `WeaponLevel`; the fixture still has Standard, Gold v3 export pending |
-| 4 3P calibration/fallback | **done** | 3P barrel dot `0.9954`; both middle fingers on grip/foregrip `0.01 cm` |
+| 4 3P calibration/fallback | **done** | 3P barrel dot `1.0000`; both middle fingers on grip/foregrip `0.01 cm` |
 | 5 fixture rebuild | **partial** | calibrated 1P/3P reference blends in `F:\tests\Tejo_Primordium_Vandal\Calibration\`; full package rebuild pending |
 | 6 regression | **partial** | existing headless scene tests pass; 1P/3P calibration harness passes |
 
@@ -290,7 +290,7 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 
 - Compose FP arm + GN gun clips.
 - Align the hands to the gun; 3P uses chain-3 IK solved onto the trigger/foregrip.
-- **Status: done.** 3P: trigger/foregrip contacts `0.01 cm`, barrel `0.9954`.
+- **Status: done.** 3P: trigger/foregrip contacts `0.01 cm`, barrel `1.0000`.
 - Test across the agent/weapon matrix: pending.
 
 ### Phase 3 - chroma/level
@@ -332,7 +332,8 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 
 - `dot(barrel_dir, forward) > 0.98` for 1P and 3P.
 - Trigger → nearest **right finger/palm** `< 3 cm`; foregrip → nearest **left finger/palm** `< 5 cm`.
-  Do not use the wrist: it is ~10 cm behind the trigger on this rig.
+  Do not use the wrist: it is ~10 cm behind the trigger on this rig. Measure this at the idle/ADS hold; reload, equip
+  and inspect intentionally move the hands/gun and are validated as transitions.
 - Gun scale within 2-3% of reference.
 - No floating magazine/scope/attachment; all attachment constraints valid.
 - Gold materials present; no Standard-chroma material in the Gold scene.
@@ -342,7 +343,7 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 
 | Metric | 1P | 3P |
 |---|---:|---:|
-| barrel dot forward | **1.0000** | **0.9954** |
+| barrel dot forward | **1.0000** | **1.0000** |
 | right grip (finger) | **0.0171 m** (`R_Index1`) | **0.0001 m** (`R_Middle1`) |
 | left grip (finger) | **0.0313 m** (`L_Middle1`) | **0.0001 m** (`L_Middle1`) |
 | gun scale | 1.0 | 1.0 |
