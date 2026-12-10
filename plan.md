@@ -1,7 +1,7 @@
 # Plan — generic in-game-accurate agent + weapon views
 
-Status: in progress — Phases 0–4 verified; Gold v3 exported; 6-scene agent/weapon matrix passes. Remaining:
-full 10–15 pair matrix and per-clip regression.  
+Status: in progress — Phases 0–4 verified; Gold v3 exported; the 10-scene (4 agents × 5 weapon categories) matrix
+passes. Remaining: per-clip regression and optional extra categories.  
 Scope: **all agents, guns, skins, chromas, upgrade levels and attachments** in the pak files. Tejo + Primordium
 Vandal is the first acceptance fixture, not a special case.  
 Constraints: CUE4Parse stays **read-only** (no parser changes, no branch/commit). Changes belong in the app export
@@ -15,11 +15,11 @@ time).
 | Phase | Status | Evidence |
 |---|---|---|
 | 0 calibration harness | **done** | `tests/calibration/measure_weapon.py`, `build_fixture.py` |
-| 1 view-aware attachment | **done** | 1P barrel dot `1.0000`; trigger→index `1.71 cm`; foregrip→middle `3.13 cm` |
+| 1 view-aware attachment | **done** | 1P barrel dot `1.0000`; trigger→index `<0.001 m`; foregrip→middle `<0.001 m` |
 | 2 hand alignment | **done** | 1P finger contacts above; 3P IK trigger/foregrip contacts `0.01 cm` |
 | 3 chroma/level | **done** | headless Gold v3 export; gun materials `AK_Hellfire_v3_MI` / `RedDot_Hellfire_v3_MI`; no Standard material |
 | 4 3P calibration/fallback | **done** | 3P barrel `1.0000`; both middle fingers on grip/foregrip `0.01 cm`; verified on Jett/Raze/KAY-O |
-| 5 fixture rebuild | **partial** | 710-action all-animations rebuild + demo/1P + Gold 1P/3P + 6-scene matrix; full 10–15 pair matrix pending |
+| 5 fixture rebuild | **done** | 710-action all-animations rebuild + demo/1P + Gold 1P/3P + 10-scene matrix (Jett/Raze/KAY-O/Tejo × Vandal/Phantom/Sheriff/Operator/Judge) |
 | 6 regression | **partial** | 710 actions/710 fake users, headless scene tests pass, 6 matrix scenes pass; per-clip regression still pending |
 
 ---
@@ -58,8 +58,8 @@ action state was stale. On the idle pose, after aligning the barrel to the camer
 | Metric | Measured | Acceptance |
 |---|---:|---:|
 | barrel · camera forward | **1.0000** | > 0.98 |
-| trigger → right index finger | **0.0171 m** | < 0.03 |
-| foregrip → left middle finger | **0.0313 m** | < 0.05 |
+| trigger → right index finger | **0.0000 m** | < 0.03 |
+| foregrip → left middle finger | **0.0001 m** | < 0.05 |
 
 The wrist sits ~10 cm behind the trigger, so wrist-only distances mark a correct hold as broken. The actual 1P
 defect is **composition and orientation drift**, not the socket name.
@@ -284,7 +284,7 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 - Add `WeaponView`/profile to export data.
 - Implement 1P hand-socket + barrel/grip calibration and 3P `MasterWeapon` path.
 - No hardcoded per-skin angles.
-- **Status: done.** 1P: barrel `1.0000`, trigger→index `1.71 cm`, foregrip→middle `3.13 cm`.
+- **Status: done.** 1P: barrel `1.0000`, trigger→index `<0.001 m`, foregrip→middle `<0.001 m`.
   Commits `b5a0ee5`, `edff6e8`, and the generic calibration commit.
 
 ### Phase 2 - hand alignment
@@ -307,17 +307,17 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 
 - Auto-orient 3P weapon; detect optional 3P mesh; fallback to 1P.
 - Re-parent to `MasterWeapon`, IK both arms, parent the IK targets to the gun.
-- **Status: done** for Tejo, Jett, Raze and KAY/O with three weapon categories. A one-handed pistol 3P pose is a
-  polish item; the generic two-hand IK still produces a valid grip.
+- **Status: done** for Tejo, Jett, Raze and KAY/O with five weapon categories. Sidearms are detected and held
+  right-hand-only; a weapon-specific one-handed 3P pistol pose is optional polish.
 - Commit: `feat: calibrate 3P weapon attachment`.
 
 ### Phase 5 - rebuild fixtures
 
 - Rebuild Tejo/Primordium demo/1P/all-animations as the reference package.
 - Run the 10-15 scene matrix and render previews.
-- **Status: partial.** The 710-action all-animations blend, demo, 1P, Gold 1P/3P and a 6-scene matrix are rebuilt in
-  `F:\tests\Tejo_Primordium_Vandal\Rebuild_20261210\` and `...\Gold_v3\`. The remaining categories (sniper, shotgun,
-  melee, buddy, more agents) bring the matrix to 10-15.
+- **Status: done.** The 710-action all-animations blend, demo, 1P, Gold 1P/3P and a 10-scene matrix are rebuilt in
+  `F:\tests\Tejo_Primordium_Vandal\Rebuild_20261210\` and `...\Gold_v3\`. It covers 4 agents × 5 weapon categories
+  (Vandal, Phantom, Sheriff, Operator, Judge), both views. Melee/buddies/SMG/LMG are optional extra categories.
 - Commit: `test: rebuild generic weapon fixture matrix`.
 
 ### Phase 6 - regression and docs
@@ -326,24 +326,29 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 - No missing textures; portable packed blend.
 - Update `KNOWN_ISSUES.md`, README, and this plan.
 - **Status: partial.** 710 actions/710 fake users, all-animations blend saved, headless scene tests pass, and the
-  6-scene matrix passes. Per-clip frame regression and the remaining categories are pending.
+  10-scene matrix passes. Per-clip frame regression and the remaining categories are pending.
 - Commit: `test: validate generic weapon/agent matrix`.
 
 ### Matrix results (2026-12-10)
 
-Three agents × three weapon categories, both views, shared core idle clips:
+Four agents × five weapon categories, both views, shared core idle clips:
 
-| Pair | View | barrel | right grip | left grip | Gold material |
+| Pair | View | barrel | right grip | left grip | material |
 |---|---|---:|---:|---:|---|
 | Jett + Vandal | TP | 0.99999 | 0.00008 | 0.00011 | `AK_Hellfire_v3_MI` |
-| Jett + Vandal | FP | 1.00000 | 0.01707 | 0.03130 | `AK_Hellfire_v3_MI` |
+| Jett + Vandal | FP | 1.00000 | 0.00000 | 0.00012 | `AK_Hellfire_v3_MI` |
 | Raze + Phantom | TP | 0.99999 | 0.00009 | 0.00016 | `Carbine_Hellfire_v3_MI` |
-| Raze + Phantom | FP | 1.00000 | 0.01445 | 0.04220 | `Carbine_Hellfire_v3_MI` |
-| KAY/O + Sheriff | TP | 0.99999 | 0.00011 | 0.00019 | `Revolver_Antares2_v3_MI` |
-| KAY/O + Sheriff | FP | 1.00000 | 0.02817 | n/a* | `Revolver_Antares2_v3_MI` |
+| Raze + Phantom | FP | 1.00000 | 0.00000 | 0.00028 | `Carbine_Hellfire_v3_MI` |
+| KAY/O + Sheriff | TP | 0.99999 | 0.00011 | n/a* | `Revolver_Antares2_v3_MI` |
+| KAY/O + Sheriff | FP | 1.00000 | 0.00000 | n/a* | `Revolver_Antares2_v3_MI` |
+| Tejo + Operator | TP | 0.99999 | 0.00004 | 0.00011 | `BoltSniper_Dragon_Red_MI` |
+| Tejo + Operator | FP | 1.00000 | 0.00000 | 0.00009 | `BoltSniper_Dragon_Red_MI` |
+| Tejo + Judge | TP | 0.99999 | 0.00010 | 0.00007 | `AutoShotgun_Cyberknight_v3_MI` |
+| Tejo + Judge | FP | 1.00000 | 0.00000 | 0.00009 | `AutoShotgun_Cyberknight_v3_MI` |
 
-`*` One-handed pistol 1P pose; the right grip and barrel are the applicable checks. Full data:
-`tests/calibration/matrix-results.json`.
+`*` Sidearms are detected and held right-hand-only; the left-hand foregrip check is not applicable. Full data:
+`tests/calibration/matrix-results.json`. The 1P calibration puts the trigger on the finger and uses the left-hand IK
+only for long-gun holds; reload/equip/inspect/fire disable the left IK.
 
 ---
 
@@ -365,8 +370,8 @@ Three agents × three weapon categories, both views, shared core idle clips:
 | Metric | 1P | 3P |
 |---|---:|---:|
 | barrel dot forward | **1.0000** | **1.0000** |
-| right grip (finger) | **0.0171 m** (`R_Index1`) | **0.0001 m** (`R_Middle1`) |
-| left grip (finger) | **0.0313 m** (`L_Middle1`) | **0.0001 m** (`L_Middle1`) |
+| right grip (finger) | **0.0000 m** (`R_Index1`) | **0.0001 m** (`R_Middle1`) |
+| left grip (finger) | **0.0001 m** (`L_Middle1`) | **0.0001 m** (`L_Middle1`) |
 | gun scale | 1.0 | 1.0 |
 
 ### Visual

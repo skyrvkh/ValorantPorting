@@ -55,8 +55,8 @@ is ~10 cm behind the trigger; the fingers are the contact points. Re-measured wi
 | Metric | 1P | 3P |
 |---|---:|---:|
 | barrel dot forward | **1.0000** | **1.0000** |
-| trigger → nearest right finger | **0.0171 m** (`R_Index1`) | **0.0001 m** (`R_Middle1`) |
-| foregrip → nearest left finger | **0.0313 m** (`L_Middle1`) | **0.0001 m** (`L_Middle1`) |
+| trigger → nearest right finger | **0.0000 m** (`R_Index1`) | **0.0001 m** (`R_Middle1`) |
+| foregrip → nearest left finger | **0.0001 m** (`L_Middle1`) | **0.0001 m** (`L_Middle1`) |
 | gun scale | 1.0 | 1.0 |
 
 - **1P:** `R_WeaponPoint` is the correct hand socket. The gun's barrel is aligned to the camera and its grip is moved
@@ -83,19 +83,27 @@ Blender imports the result. Gold v3 is now actually in the package:
 - gun materials: `AK_Hellfire_v3_MI`, `RedDot_Hellfire_v3_MI`; no Standard material.
 - previews: `Gold_v3\previews\02_gold_1p_idle.png`, `01_gold_3p_idle.png`.
 
-Matrix (three agents × three weapon categories, both views, shared core idle):
+Matrix (four agents × five weapon categories, both views, shared core idle):
 
-| Pair | View | barrel | right grip | left grip | Gold material |
+| Pair | View | barrel | right grip | left grip | material |
 |---|---|---:|---:|---:|---|
 | Jett + Vandal | TP | 0.99999 | 0.00008 | 0.00011 | `AK_Hellfire_v3_MI` |
-| Jett + Vandal | FP | 1.00000 | 0.01707 | 0.03130 | `AK_Hellfire_v3_MI` |
+| Jett + Vandal | FP | 1.00000 | 0.00000 | 0.00012 | `AK_Hellfire_v3_MI` |
 | Raze + Phantom | TP | 0.99999 | 0.00009 | 0.00016 | `Carbine_Hellfire_v3_MI` |
-| Raze + Phantom | FP | 1.00000 | 0.01445 | 0.04220 | `Carbine_Hellfire_v3_MI` |
-| KAY/O + Sheriff | TP | 0.99999 | 0.00011 | 0.00019 | `Revolver_Antares2_v3_MI` |
-| KAY/O + Sheriff | FP | 1.00000 | 0.02817 | n/a* | `Revolver_Antares2_v3_MI` |
+| Raze + Phantom | FP | 1.00000 | 0.00000 | 0.00028 | `Carbine_Hellfire_v3_MI` |
+| KAY/O + Sheriff | TP | 0.99999 | 0.00011 | n/a* | `Revolver_Antares2_v3_MI` |
+| KAY/O + Sheriff | FP | 1.00000 | 0.00000 | n/a* | `Revolver_Antares2_v3_MI` |
+| Tejo + Operator | TP | 0.99999 | 0.00004 | 0.00011 | `BoltSniper_Dragon_Red_MI` |
+| Tejo + Operator | FP | 1.00000 | 0.00000 | 0.00009 | `BoltSniper_Dragon_Red_MI` |
+| Tejo + Judge | TP | 0.99999 | 0.00010 | 0.00007 | `AutoShotgun_Cyberknight_v3_MI` |
+| Tejo + Judge | FP | 1.00000 | 0.00000 | 0.00009 | `AutoShotgun_Cyberknight_v3_MI` |
 
-`*` A Sheriff is one-handed in 1P; the right grip and barrel are the applicable checks. Full data:
+`*` Sidearms are held right-hand-only; the left-hand foregrip check does not apply. Full data:
 `tests/calibration/matrix-results.json`; previews in `Gold_v3\matrix\*.png`.
+
+The 1P calibration now puts the **trigger** on the nearest right finger (fixing the sniper's longer trigger offset)
+and adds a left-hand hold IK when the rifle FP pose cannot reach a long gun's foregrip. Reload/equip/inspect/fire
+clips disable the left IK so their baked hand motion plays.
 
 ## Local artifacts (this machine)
 
@@ -121,9 +129,9 @@ These are properties of the current generic pipeline, not Tejo/Primordium-only c
 - The original `Tejo_Primordium_Vandal_Demo/1P/AllAnimations` blends predate the 1P/3P hold calibration; the rebuilt
   versions are in `Rebuild_20261210/` and `Calibration/`.
 - Gold v3 and level 4 are exported and verified. Other chromas/levels use the same `style`/`WeaponLevel` path but are
-  not all exercised in the 6-scene matrix yet.
-- The matrix covers 3 agents and 3 weapon categories. Snipers, shotguns, melee, gun buddies and more agents remain
-  for the 10-15 pair target.
+  not all exercised in the 10-scene matrix yet.
+- The matrix covers 4 agents and 5 weapon categories (10 scenes). Melee, gun buddies, SMG/LMG and more agents are
+  optional extra categories.
 - Tejo's scene fixture contains FP/TP/CS models together; the builders hide the unused models for each view.
 - Ability-prop rigs (35 clips) are not part of this scene; the PSAs are available for a separate ability test.
 - PSK/PSA are Unreal-native. For Unity, import the Blender scene/FBX route; the CSV preserves clip names and
