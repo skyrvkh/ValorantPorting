@@ -6,8 +6,10 @@ This is a community-updated fork of [Ka1serM/ValorantPorting](https://github.com
 (the UE5 version by catxa2018), updated for current Valorant builds and **Blender 5**.
 
 ## What's new in this fork
-- **Works with current Valorant (UE5)**: up-to-date CUE4Parse; mappings and the AES key download automatically at
-  startup (from [uedb.dev](https://uedb.dev)), so the app keeps working after game patches.
+- **Works with current Valorant (UE5)**: up-to-date CUE4Parse. Mappings are generated locally from the game
+  executable with the built-in [UsmapGen](https://github.com/Ka1serM/UsmapGen) (no network, no game launch) and
+  [uedb.dev](https://uedb.dev) is only a fallback; the AES key is built in (optionally override it with
+  `Mappings/aes.key`). This keeps working after game patches without waiting for a mapping site.
 - **Blender 5 support**: new PSK/PSA importer for Blender 5.x (the old add-ons broke in Blender 4.1+).
 - **Animations tab**: every animation in the game, with readable names (agent, gun, skin, ability). Select an armature
   in Blender and double-click an animation to apply it. The list follows your Blender selection (3rd person,
@@ -83,6 +85,10 @@ Blender is still running an older add-on, the app shows a bar saying so.
 (File > Import > Valorant PSA/PSK [Blender 5]). The add-on already contains it.
 
 ## Usage
+- **Mappings / AES**: on startup the app reuses a local mapping for the installed game build, or generates one from
+  `VALORANT-Win64-Shipping.exe` (about 8 seconds, once per patch). If that isn't possible it checks
+  [uedb.dev](https://uedb.dev). To supply a key by hand, put one 64-character hex key (with or without `0x`) in
+  `Mappings/aes.key` next to the app.
 - **Abilities**: pick a model and send it (double-click works too).
 - **Agents / Weapon Skins / Gun Buddies**: pick an item (and a chroma), then send it to Blender. Skins with upgrades
   show an "Upgrade level" choice; agents show a "Models" choice.

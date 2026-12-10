@@ -16,6 +16,18 @@ Scope: repository/forks, game-data pipeline (AES + mappings), Blender agent/gun 
 - **Local-first mapping/AES flow is both feasible and desirable.** `UsmapGen` can run from the app on the local exe; the fallback AES key and an optional local `aes.key` remove the need to contact `uedb.dev` at startup. Online lookup should remain only as a last-resort fallback.
 - **Release/security debt is significant.** The self-updater can install an unsigned release when GitHub supplies no digest; live-mode chunking trusts an unverified third-party manifest and disables certificate revocation checks; several dependencies have known advisories; there is no push/PR CI, no tests in the release path, no app license/third-party notices, and the CUE4Parse fork is 159 upstream commits behind with 3 local patches.
 
+### Progress since this audit (2026-12-10)
+
+- Repositories: forks under `skyrvkh` created; remotes split; `.gitmodules` repointed (`5d22ab7`).
+- Local mappings: embedded pinned UsmapGen (`a7b3735`), generator service (`d6bd2ce`), local-first mapping/AES
+  resolution (`fef9b0a`), null-safe recovery (`8240b57`). Validated on the installed 13.11 build: 8.4 s first
+  generation, 0.3 s cache hit, 694,998-byte mapping, 200/200 packages, local `aes.key` override works.
+- Blender agent+gun: scene timeline union (`557775d`), refused-animation abort (`211b7d0`), missing-target abort
+  (`14db186`), gun-view rig selection (`34fd1fc`), only-animated-model export (`839f8b2`), visible missing-socket
+  error (`49ee46b`). Headless Blender 5.2 tests added (`c73b0ba`, extended in `49ee46b`).
+- Still open: H6 (scope/main gun armature), H8 (scope selection), H9 (per-animation offset), H10 (action slots/NLA),
+  Phase 3/4 release hardening, and the CUE4Parse rebase.
+
 ---
 
 ## 1. Repository, forks and supply chain
