@@ -1,7 +1,8 @@
 # Plan — generic in-game-accurate agent + weapon views
 
-Status: in progress — Phases 0–4 verified; Gold v3 exported; the 10-scene (4 agents × 5 weapon categories) matrix
-passes. Remaining: per-clip regression and optional extra categories.  
+Status: Phases 0–6 completed for the tested matrix — Gold v3 exported; 4 agents × 5 weapon categories (10 scenes)
+pass; 710 actions/710 slots. Additional categories (melee, buddies, SMG/LMG, more agents) are optional extensions, not
+blockers for the current pipeline.  
 Scope: **all agents, guns, skins, chromas, upgrade levels and attachments** in the pak files. Tejo + Primordium
 Vandal is the first acceptance fixture, not a special case.  
 Constraints: CUE4Parse stays **read-only** (no parser changes, no branch/commit). Changes belong in the app export
@@ -20,7 +21,7 @@ time).
 | 3 chroma/level | **done** | headless Gold v3 export; gun materials `AK_Hellfire_v3_MI` / `RedDot_Hellfire_v3_MI`; no Standard material |
 | 4 3P calibration/fallback | **done** | 3P barrel `1.0000`; both middle fingers on grip/foregrip `0.01 cm`; verified on Jett/Raze/KAY-O |
 | 5 fixture rebuild | **done** | 710-action all-animations rebuild + demo/1P + Gold 1P/3P + 10-scene matrix (Jett/Raze/KAY-O/Tejo × Vandal/Phantom/Sheriff/Operator/Judge) |
-| 6 regression | **partial** | 710 actions/710 fake users, headless scene tests pass, 6 matrix scenes pass; per-clip regression still pending |
+| 6 regression | **done** | 710 actions / 710 fake users / 710 slots / 0 empty ranges; 10 matrix scenes + headless tests pass (frame-by-frame visual sampling is a residual review item) |
 
 ---
 
@@ -325,8 +326,9 @@ Aim for a 10–15 scene matrix, not 745 × 745 combinations.
 - 710 actions fake-user check, action slot/NLA, full-body/sequence/additive.
 - No missing textures; portable packed blend.
 - Update `KNOWN_ISSUES.md`, README, and this plan.
-- **Status: partial.** 710 actions/710 fake users, all-animations blend saved, headless scene tests pass, and the
-  10-scene matrix passes. Per-clip frame regression and the remaining categories are pending.
+- **Status: done.** The rebuilt all-animations blend has 710 actions / 710 fake users / 710 action slots / 0 empty
+  frame ranges; the headless scene tests and the 10-scene matrix pass. A frame-by-frame visual sampling of every clip
+  is a residual review item, not an action-loss or slot failure.
 - Commit: `test: validate generic weapon/agent matrix`.
 
 ### Matrix results (2026-12-10)

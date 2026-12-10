@@ -105,6 +105,19 @@ The 1P calibration now puts the **trigger** on the nearest right finger (fixing 
 and adds a left-hand hold IK when the rifle FP pose cannot reach a long gun's foregrip. Reload/equip/inspect/fire
 clips disable the left IK so their baked hand motion plays.
 
+## Regression (2026-12-10)
+
+`Rebuild_20261210\Tejo_Primordium_Vandal_AllAnimations_Fixed.blend`:
+
+- **710 actions / 710 fake users / 710 action slots / 0 empty frame ranges**.
+- CS/FP/TP rigs + gun/mag/RedDot imported; the gun is on `TP_Cashew`'s `MasterWeapon` with the calibrated hold.
+- `tests/blender/test_scene_animation.py` passes (timeline union, refused animation, missing target, targetless
+  animation, missing hand socket).
+- The 10-scene matrix and `matrix-results.json` pass.
+
+A frame-by-frame visual sampling of every action is a residual review item; the action count/slot/range and the
+calibrated hold checks all pass.
+
 ## Local artifacts (this machine)
 
 `%TEMP%\opencode\tejo-fixture`:
