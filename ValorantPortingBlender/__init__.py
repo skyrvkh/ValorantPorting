@@ -1097,15 +1097,16 @@ def show_message(message, title="Valorant Porting", icon='INFO'):
         pass
 
 
-def import_animation(data, armature=None):
-    """armature: where it goes (a scene says so); otherwise the selected armature"""
+def import_animation(data, armature=None, update_timeline=True):
+    """armature: where it goes (a scene says so); otherwise the selected armature.
+    update_timeline=False: a scene sets the range once, after all of its animations (agent + gun)."""
     armature = armature or find_selected_armature()
     # "Layer": on top of the current animation (only the bones this one moves change); "Chain": after it
     mode = data.get("Mode")
     keep = mode in ("Layer", "Chain")
     cut_used = None
     base = armature.animation_data.action if keep and armature is not None and armature.animation_data else None
-    _apply_animation(data, armature)
+    _apply_animation(data, armature, update_timeline)
     action = armature.animation_data.action if armature is not None and armature.animation_data else None
     sounds_start = None
     if action is not None and action != base:
@@ -1351,7 +1352,7 @@ def import_sound(data):
     show_message(f"{data.get('Name')}: added to the Video Sequencer at frame {scene.frame_current}.", icon='INFO')
 
 
-def _apply_animation(data, armature):
+def _apply_animation(data, armature, update_timeline=True):
     name = data.get("Name")
     path = data.get("AnimationPath")
     if armature is None:
@@ -1365,7 +1366,7 @@ def _apply_animation(data, armature):
         Log.error(message)
         show_message(message, icon='ERROR')
 
-    psaimport(disk_path(path), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True, bUpdateTimelineRange=True,
+    psaimport(disk_path(path), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True, bUpdateTimelineRange=update_timeline,
               error_callback=on_error)
     lower_action = armature.animation_data.action if armature.animation_data else None
     # montages that play several clips in a row (e.g. a character select intro, then its idle): the app sends every
@@ -1373,7 +1374,7 @@ def _apply_animation(data, armature):
     if len(clips := data.get("SequencePaths") or []) > 1 and lower_action:
         actions = [lower_action]
         for clip in clips[1:]:
-            psaimport(disk_path(clip), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True, bUpdateTimelineRange=True,
+            psaimport(disk_path(clip), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True, bUpdateTimelineRange=update_timeline,
                       error_callback=on_error)
             if armature.animation_data and armature.animation_data.action not in actions:
                 actions.append(armature.animation_data.action)
@@ -1391,7 +1392,7 @@ def _apply_animation(data, armature):
     # upper + lower body: legs from the first animation, everything else from this one (Riot's "_UB"/"_LB" halves,
     # or any two the user combines, e.g. an equip over a run)
     psaimport(disk_path(upper_path), context=bpy.context, oArmature=armature, bKeepProportions=True, bRealTime=True,
-              bUpdateTimelineRange=True, error_callback=on_error)
+              bUpdateTimelineRange=update_timeline, error_callback=on_error)
     upper_action = armature.animation_data.action if armature.animation_data else None
     if not (lower_action and upper_action and lower_action != upper_action):
         return
@@ -1460,6 +1461,22 @@ def _action_length(action):
 def _fit_timeline(action):
     start, end = action.frame_range
     bpy.context.scene.frame_start, bpy.context.scene.frame_end = int(start), int(end)
+
+
+def _fit_scene_timeline(armatures):
+    """The scene range must cover every animation in it, not just the last one imported. A gun animation is
+    normally last and much shorter than the agent's, which used to cut the agent off (the timeline ended at the
+    gun's last frame)."""
+    ends = []
+    for armature in armatures:
+        data = armature.animation_data if armature is not None else None
+        action = data.action if data is not None else None
+        if action is not None:
+            ends.append(action.frame_range[1])
+    if ends:
+        scene = bpy.context.scene
+        scene.frame_start = 0
+        scene.frame_end = math.ceil(max(ends))
 
 
 def repeat_action(action, times):
@@ -2189,9 +2206,9 @@ def import_scene(data):
         before = set(bpy.data.objects)
         if (step.get("Data") or {}).get("Type") == "Animation":
             if target and target in rigs:
-                import_animation(step.get("Data"), armature=rigs[target])
+                import_animation(step.get("Data"), armature=rigs[target], update_timeline=False)
             else:
-                import_animation(step.get("Data"))
+                import_animation(step.get("Data"), update_timeline=False)
         else:
             import_response(step, holder=rigs.get(target) if target else None, use_selection=False)
         new_rigs = [o for o in bpy.data.objects if o not in before and o.type == 'ARMATURE']
@@ -2204,6 +2221,7 @@ def import_scene(data):
         elif role == "gun" and new_rigs:
             # the gun's body (its magazine and scope are armatures too, and come first by name for some skins)
             rigs["gun"] = last_import_main if last_import_main in new_rigs else                 next((r for r in new_rigs if r.name.upper().startswith("GN_")), new_rigs[0])
+    _fit_scene_timeline(rigs.values())
     select_only(focus or rigs.get("agent:TP") or next(iter(rigs.values()), None))
     Log.information(f"Imported scene {data.get('Name')} ({len(data.get('Steps') or [])} steps)")
 
