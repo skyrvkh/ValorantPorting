@@ -14,7 +14,7 @@ shipped with the app/release and completed with the full license texts before di
 ```
 MIT License
 
-Copyright (c) 2026 Ka1serM
+Copyright (c) 2026 Marcel K.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
