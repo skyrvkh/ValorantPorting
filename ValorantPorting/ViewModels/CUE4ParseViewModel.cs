@@ -26,9 +26,11 @@ public class CUE4ParseViewModel : ObservableObject
     public readonly ValorantPortingFileProvider Provider;
 
     public FAssetRegistryState? AssetRegistry;
-    
+    private readonly string _installDirectory;
+
     public CUE4ParseViewModel(string directory, EInstallType installType)
     {
+        _installDirectory = directory;
         if (installType is EInstallType.Local && !Directory.Exists(directory))
         {
             AppLog.Warning(
@@ -50,7 +52,7 @@ public class CUE4ParseViewModel : ObservableObject
     {
         if (Provider is null) return;
 
-        var mappingsPath = UedbMappings.ResolveMappings(MappingsDir);
+        var mappingsPath = await UedbMappings.ResolveMappingsAsync(MappingsDir, _installDirectory);
         if (mappingsPath is null)
         {
             AppLog.Warning($"No mappings found in \"{MappingsDir}\" and none could be downloaded. Valorant assets will fail to parse without them.");
