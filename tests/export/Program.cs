@@ -37,6 +37,16 @@ internal static class Program
         if (Environment.GetCommandLineArgs().Contains("matrix"))
             return await MatrixExport.Run(vm);
 
+        if (Environment.GetCommandLineArgs().Contains("listcore"))
+        {
+            foreach (var key in vm.Provider.Files.Keys
+                         .Where(k => k.Contains("Characters/_Core/1P/Anims/", StringComparison.OrdinalIgnoreCase) ||
+                                     k.Contains("Characters/_Core/3P/Anims/", StringComparison.OrdinalIgnoreCase))
+                         .OrderBy(k => k))
+                Console.WriteLine("CORE " + key);
+            return 0;
+        }
+
         if (Environment.GetCommandLineArgs().Contains("listall"))
         {
             foreach (var key in vm.Provider.Files.Keys

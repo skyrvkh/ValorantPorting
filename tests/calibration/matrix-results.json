@@ -1,12 +1,12 @@
 {
   "date": "2026-12-10",
   "blender": "5.2",
-  "fixture": "Tejo + Primordium Vandal (first fixture) and 3-agent x 3-weapon matrix",
+  "fixture": "Tejo + Primordium Vandal (first fixture) and a 4-agent x 5-weapon matrix",
   "acceptance": {
     "barrel_dot_forward_gt": 0.98,
     "right_grip_m_lt": 0.03,
     "left_grip_m_lt": 0.05,
-    "sidearm_left_hand": "not applicable: a pistol is held one-handed in 1P; only the right-hand/barrel checks apply"
+    "sidearm_left_hand": "not applicable: a pistol is held one-handed; only the right-hand/barrel checks apply"
   },
   "gold_v3": {
     "assets": "C:/Users/WH04M1/AppData/Local/Temp/opencode/gold-export/Assets",
@@ -37,9 +37,9 @@
       "weapon": "AK_Hellfire",
       "view": "FP",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.01707,
+      "right_grip_m": 0.00000,
       "right_bone": "R_Index1",
-      "left_grip_m": 0.03130,
+      "left_grip_m": 0.00012,
       "left_bone": "L_Middle1",
       "materials": ["AK_Hellfire_v3_MI"],
       "pass": true
@@ -63,10 +63,10 @@
       "weapon": "Carbine_Hellfire",
       "view": "FP",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.01445,
+      "right_grip_m": 0.00000,
       "right_bone": "R_Index1",
-      "left_grip_m": 0.04220,
-      "left_bone": "L_Ring1",
+      "left_grip_m": 0.00028,
+      "left_bone": "L_Middle1",
       "materials": ["Carbine_Hellfire_v3_MI"],
       "pass": true
     },
@@ -78,8 +78,9 @@
       "barrel_dot_forward": 0.99999,
       "right_grip_m": 0.00011,
       "right_bone": "R_Middle1",
-      "left_grip_m": 0.00019,
-      "left_bone": "L_Middle1",
+      "left_grip_m": 0.15530,
+      "left_bone": "L_Ring1",
+      "left_hand_applicable": false,
       "materials": ["Revolver_Antares2_v3_MI", "Antares_Emissive_v3_1P_MI", "0_Antares_AK_IdleBeams_v3_MI"],
       "pass": true
     },
@@ -89,18 +90,71 @@
       "weapon": "Revolver_Antares2",
       "view": "FP",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.02817,
+      "right_grip_m": 0.00000,
       "right_bone": "R_Index1",
-      "left_grip_m": 0.51233,
+      "left_grip_m": 0.48430,
       "left_bone": "L_Hand",
       "left_hand_applicable": false,
       "materials": ["Revolver_Antares2_v3_MI", "Antares_Emissive_v3_1P_MI", "0_Antares_AK_IdleBeams_v3_MI"],
       "pass": true
+    },
+    {
+      "pair": "Tejo + Operator (Dragon Red)",
+      "agent": "Cashew",
+      "weapon": "BoltSniper_Dragon",
+      "view": "TP",
+      "barrel_dot_forward": 0.99999,
+      "right_grip_m": 0.00004,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00011,
+      "left_bone": "L_Middle1",
+      "materials": ["BoltSniper_Dragon_Red_MI"],
+      "pass": true
+    },
+    {
+      "pair": "Tejo + Operator (Dragon Red)",
+      "agent": "Cashew",
+      "weapon": "BoltSniper_Dragon",
+      "view": "FP",
+      "barrel_dot_forward": 1.0,
+      "right_grip_m": 0.00000,
+      "right_bone": "R_Index1",
+      "left_grip_m": 0.00009,
+      "left_bone": "L_Middle1",
+      "materials": ["BoltSniper_Dragon_Red_MI"],
+      "pass": true
+    },
+    {
+      "pair": "Tejo + Judge (Cyberknight v3)",
+      "agent": "Cashew",
+      "weapon": "AutoShotgun_Cyberknight",
+      "view": "TP",
+      "barrel_dot_forward": 0.99999,
+      "right_grip_m": 0.00010,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00007,
+      "left_bone": "L_Middle1",
+      "materials": ["AutoShotgun_Cyberknight_v3_MI", "AutoShotgun_Cyberknight_Scrolling_v3_MI"],
+      "pass": true
+    },
+    {
+      "pair": "Tejo + Judge (Cyberknight v3)",
+      "agent": "Cashew",
+      "weapon": "AutoShotgun_Cyberknight",
+      "view": "FP",
+      "barrel_dot_forward": 1.0,
+      "right_grip_m": 0.00000,
+      "right_bone": "R_Index1",
+      "left_grip_m": 0.00009,
+      "left_bone": "L_Middle1",
+      "materials": ["AutoShotgun_Cyberknight_v3_MI", "AutoShotgun_Cyberknight_Scrolling_v3_MI"],
+      "pass": true
     }
   ],
   "notes": [
-    "All six scenes used the shared TP_Core_Idle / FP_Core_Rifle_Idle_Pose clips; the pipeline's calibration is independent of the agent's proportions and the gun geometry.",
-    "The 1P Sheriff is a one-handed pistol pose: the right-hand grip and barrel pass, and the left-hand foregrip criterion does not apply.",
-    "The 3P Sheriff is solved two-handed by the generic IK; a weapon-specific one-handed pistol pose is a polish item, not a socket failure."
+    "All long guns use the trigger-to-finger correction and, where the rifle FP pose does not reach the foregrip, the 1P left-hand IK (Operator/Judge). Reload/equip/inspect/fire clips disable the left IK so the baked transition plays.",
+    "Sidearms are detected from the mesh/filter (revolver/pistol/sidearm): the 1P left hand is not forced onto the pistol and the 3P left arm stays free. Only the right-hand/barrel checks apply.",
+    "The 3P matrix uses the shared TP_Core_Idle; the 1P matrix uses FP_Core_Rifle_Idle_Pose. A weapon-specific 3P pistol pose is a polish item, not a socket failure.",
+    "The sniper uses the Dragon Red chroma (the Dragon skin has no v3); the shotgun uses Cyberknight v3. Gold v3 itself is verified in the separate Tejo/Vandal blends."
   ]
 }

@@ -35,6 +35,12 @@ internal static class MatrixExport
         new("Kayo_SheriffAntares", "ShooterGame/Content/Characters/Grenadier/Grenadier_PrimaryAsset", "Grenadier_PrimaryAsset_C",
             "ShooterGame/Content/Equippables/Guns/Sidearms/Revolver/Antares2/Revolver_Antares2_PrimaryAsset", "Revolver_Antares2_PrimaryAsset_C",
             "ShooterGame/Content/Equippables/Guns/Sidearms/Revolver/Antares2/Chromas/v3/Revolver_Antares2_v3_PrimaryAsset", "Revolver_Antares2_v3_PrimaryAsset_C"),
+        new("Tejo_OperatorDragon", "ShooterGame/Content/Characters/Cashew/Cashew_PrimaryAsset", "Cashew_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/SniperRifles/Boltsniper/Dragon/BoltSniper_Dragon_PrimaryAsset", "BoltSniper_Dragon_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/SniperRifles/Boltsniper/Dragon/Chromas/Red/BoltSniper_Dragon_Red_PrimaryAsset", "BoltSniper_Dragon_Red_PrimaryAsset_C"),
+        new("Tejo_JudgeCyberknight", "ShooterGame/Content/Characters/Cashew/Cashew_PrimaryAsset", "Cashew_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/Shotguns/AutoShotgun/Cyberknight/AutoShotgun_Cyberknight_PrimaryAsset", "AutoShotgun_Cyberknight_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/Shotguns/AutoShotgun/Cyberknight/Chromas/v3/AutoShotgun_Cyberknight_v3_PrimaryAsset", "AutoShotgun_Cyberknight_v3_PrimaryAsset_C"),
     };
 
     private static UBlueprintGeneratedClass LoadClass(CUE4Parse.FileProvider.AbstractFileProvider provider, string package, string name)

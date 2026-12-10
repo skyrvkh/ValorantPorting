@@ -15,9 +15,9 @@
       "gun": "GN_AK_Hellfire_Skelmesh_LOD0.ao",
       "action": "FP_Core_Rifle_Idle_Pose",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.0171,
+      "right_grip_m": 0.0000,
       "right_bone": "R_Index1",
-      "left_grip_m": 0.0313,
+      "left_grip_m": 0.0001,
       "left_bone": "L_Middle1",
       "gun_scale": 1.0,
       "pass": true

@@ -54,7 +54,7 @@ actually in the palm.
 
 | View | `barrel_dot_forward` | `right_grip_m` | bone | `left_grip_m` | bone |
 |---|---:|---:|---|---:|---|
-| 1P (FP arms) | 1.0000 | 0.0171 | `R_Index1` | 0.0313 | `L_Middle1` |
+| 1P (FP arms) | 1.0000 | 0.0000 | `R_Index1` | 0.0001 | `L_Middle1` |
 | 3P (TP body) | 1.0000 | 0.0001 | `R_Middle1` | 0.0001 | `L_Middle1` |
 
 Both pass the finger-contact acceptance. The 3P result is produced by the add-on's procedural two-hand IK; the 1P
@@ -67,22 +67,29 @@ foregrip to perform the reload.
 
 ## Generic matrix (2026-12-10)
 
-The headless exporter (`tests/export/`) generated Gold v3 scenes for three agents and three weapon categories. The
+The headless exporter (`tests/export/`) generated scenes for four agents and five weapon categories. The
 scenes use the shared `TP_Core_Idle` / `FP_Core_Rifle_Idle_Pose` clips, so the result tests the socket/hand calibration
 against different agent proportions and gun geometry, not a per-pair pose.
 
 | Pair | View | barrel | right grip | left grip | materials | pass |
 |---|---|---:|---:|---:|---|---|
 | Jett + Vandal v3 | TP | 0.99999 | 0.00008 | 0.00011 | `AK_Hellfire_v3_MI` | yes |
-| Jett + Vandal v3 | FP | 1.00000 | 0.01707 | 0.03130 | `AK_Hellfire_v3_MI` | yes |
+| Jett + Vandal v3 | FP | 1.00000 | 0.00000 | 0.00012 | `AK_Hellfire_v3_MI` | yes |
 | Raze + Phantom v3 | TP | 0.99999 | 0.00009 | 0.00016 | `Carbine_Hellfire_v3_MI` | yes |
-| Raze + Phantom v3 | FP | 1.00000 | 0.01445 | 0.04220 | `Carbine_Hellfire_v3_MI` | yes |
-| KAY/O + Sheriff v3 | TP | 0.99999 | 0.00011 | 0.00019 | `Revolver_Antares2_v3_MI` | yes |
-| KAY/O + Sheriff v3 | FP | 1.00000 | 0.02817 | 0.51233* | `Revolver_Antares2_v3_MI` | yes |
+| Raze + Phantom v3 | FP | 1.00000 | 0.00000 | 0.00028 | `Carbine_Hellfire_v3_MI` | yes |
+| KAY/O + Sheriff v3 | TP | 0.99999 | 0.00011 | 0.15530* | `Revolver_Antares2_v3_MI` | yes |
+| KAY/O + Sheriff v3 | FP | 1.00000 | 0.00000 | 0.48430* | `Revolver_Antares2_v3_MI` | yes |
+| Tejo + Operator (Dragon Red) | TP | 0.99999 | 0.00004 | 0.00011 | `BoltSniper_Dragon_Red_MI` | yes |
+| Tejo + Operator (Dragon Red) | FP | 1.00000 | 0.00000 | 0.00009 | `BoltSniper_Dragon_Red_MI` | yes |
+| Tejo + Judge (Cyberknight v3) | TP | 0.99999 | 0.00010 | 0.00007 | `AutoShotgun_Cyberknight_v3_MI` | yes |
+| Tejo + Judge (Cyberknight v3) | FP | 1.00000 | 0.00000 | 0.00009 | `AutoShotgun_Cyberknight_v3_MI` | yes |
 
-`*` A Sheriff is a one-handed pistol in 1P: the left-hand foregrip criterion does not apply. The right grip remains
-inside 3 cm and the barrel is aligned. The generic 3P IK solves the pistol two-handed; a weapon-specific one-handed
-pose is a polish item.
+`*` Sidearms are detected and held right-hand-only: the 1P left hand is not forced onto the pistol and the 3P left arm
+stays free. The right-hand/barrel checks apply; the left-hand foregrip criterion does not.
+
+The 1P calibration puts the **trigger** on the nearest right finger (not the gun root on the wrist), which fixed the
+sniper's longer trigger offset. When the rifle FP pose does not reach a long gun's foregrip, the 1P left-hand IK
+solves it for holds; reload/equip/inspect/fire clips disable that IK so the baked transition plays.
 
 Full results: `matrix-results.json`. Previews and blends:
 `F:\tests\Tejo_Primordium_Vandal\Gold_v3\` (Gold 1P/3P + `matrix\*.png`).
