@@ -106,6 +106,7 @@ public static class LocalMappings
 
         // UsmapGen chooses the output format from the extension, so the temporary file must end in ".usmap"
         var temp = Path.Combine(mappingsDir, Path.GetFileNameWithoutExtension(target) + ".tmp.usmap");
+        TryDelete(temp); // a crash during an earlier run may have left a partial file
         try
         {
             AppLog.Information($"Generating mappings from {Path.GetFileName(executable)} (first run for this game build)...");
