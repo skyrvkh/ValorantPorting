@@ -47,6 +47,28 @@ keep the base pose, so the app correctly refuses to write a broken PSA.
   this scene.
 - The full validation scene was saved; the PSAs and CSV are the complete animation library.
 
+## Weapon attachment calibration (2026-12-10)
+
+The first hold diagnosis was wrong because it compared **wrists** and measured a stale reload pose. The rig's wrist
+is ~10 cm behind the trigger; the fingers are the contact points. Re-measured with the new add-on:
+
+| Metric | 1P | 3P |
+|---|---:|---:|
+| barrel dot forward | **1.0000** | **0.9954** |
+| trigger → nearest right finger | **0.0171 m** (`R_Index1`) | **0.0001 m** (`R_Middle1`) |
+| foregrip → nearest left finger | **0.0313 m** (`L_Middle1`) | **0.0001 m** (`L_Middle1`) |
+| gun scale | 1.0 | 1.0 |
+
+- **1P:** `R_WeaponPoint` is the correct hand socket. The gun's barrel is aligned to the camera and its grip is moved
+  into the right hand; the baked FP arm pose then puts the index/middle fingers on it.
+- **3P:** Tejo's `TP_Core_Idle` is an unarmed body pose, so the gun floated ~30 cm in front of the hands. The new
+  calibration keeps it on the torso-relative `MasterWeapon` socket and solves both arms with chain-3 IK; the middle
+  fingers land on the trigger and foregrip, and the IK targets are parented to the gun so they follow its animations.
+- Validated blends:
+  `F:\tests\Tejo_Primordium_Vandal\Calibration\Tejo_Primordium_1P_Fixed.blend` and
+  `..._3P_Fixed.blend`. The earlier demo/1P/all-animations blends predate this calibration and are stale.
+- Calibration harness: `tests/calibration/measure_weapon.py`; builder: `tests/calibration/build_fixture.py`.
+
 ## Local artifacts (this machine)
 
 `%TEMP%\opencode\tejo-fixture`:
@@ -68,10 +90,12 @@ up in `%TEMP%\opencode\blender-addon-backup-20261210`.
 These are properties of the current generic pipeline, not Tejo/Primordium-only cases:
 
 - Additive clips cannot be exported standalone by design; use them as layers over a base animation.
-- 1P weapon placement uses a fixed `R_WeaponPoint` transform; it needs the generic camera-space/landmark calibration
-  described in `plan.md` before the result is in-game accurate.
-- The fixture uses the Standard chroma; the generic pipeline must carry the selected chroma/level (Gold v3 for the
-  reference image).
+- The old `Tejo_Primordium_Vandal_Demo/1P/AllAnimations` blends predate the 1P/3P hold calibration; use the
+  `Calibration\*_Fixed.blend` files or rebuild the package (Phase 5).
+- The fixture uses the Standard chroma; the generic pipeline already carries the selected chroma/level, but the
+  fixture must be re-exported with Gold v3 selected for the reference image.
+- Tejo's scene fixture contains FP/TP/CS models together; a 1P/3P scene should export only the model it animates, or
+  the unused models overlap in renders (the `Calibration` builder hides them explicitly).
 - Ability-prop rigs (35 clips) are not part of this scene; the PSAs are available for a separate ability test.
 - PSK/PSA are Unreal-native. For Unity, import the Blender scene/FBX route; the CSV preserves clip names and
   grouping.
