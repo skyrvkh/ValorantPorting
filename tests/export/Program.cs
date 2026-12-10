@@ -37,6 +37,9 @@ internal static class Program
         if (Environment.GetCommandLineArgs().Contains("matrix"))
             return await MatrixExport.Run(vm);
 
+        if (Environment.GetCommandLineArgs().Contains("special"))
+            return await MatrixExport.RunSpecial(vm);
+
         if (Environment.GetCommandLineArgs().Contains("listcore"))
         {
             foreach (var key in vm.Provider.Files.Keys
@@ -49,8 +52,10 @@ internal static class Program
 
         if (Environment.GetCommandLineArgs().Contains("listall"))
         {
+            var commandLine = Environment.GetCommandLineArgs();
+            var filter = commandLine.SkipWhile(a => a != "listall").Skip(1).FirstOrDefault() ?? "Characters/Wushu/";
             foreach (var key in vm.Provider.Files.Keys
-                         .Where(k => k.Contains("Characters/Wushu/", StringComparison.OrdinalIgnoreCase))
+                         .Where(k => k.Contains(filter, StringComparison.OrdinalIgnoreCase))
                          .OrderBy(k => k))
                 Console.WriteLine("ALL " + key);
             return 0;

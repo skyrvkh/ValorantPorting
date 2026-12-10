@@ -52,13 +52,15 @@ actually in the palm.
 
 `phase1-tejo-primordium.json` and the two `Calibration/*_Fixed.blend` files:
 
-| View | `barrel_dot_forward` | `right_grip_m` | bone | `left_grip_m` | bone |
-|---|---:|---:|---|---:|---|
-| 1P (FP arms) | 1.0000 | 0.0000 | `R_Index1` | 0.0001 | `L_Middle1` |
-| 3P (TP body) | 1.0000 | 0.0001 | `R_Middle1` | 0.0001 | `L_Middle1` |
+| View | socket | `barrel_dot_forward` | `right_grip_m` | bone | `left_grip_m` | bone |
+|---|---|---:|---:|---|---:|---|
+| 1P (FP arms) | **`Camera`** | 1.0000 | 0.0000 | `R_Index1` | 0.0001 | `L_Middle1` |
+| 3P (TP body) | **`MasterWeapon`** | 1.0000 | 0.0001 | `R_Middle1` | 0.0001 | `L_Middle1` |
 
-Both pass the finger-contact acceptance. The 3P result is produced by the add-on's procedural two-hand IK; the 1P
-result is the real FP arm pose with the gun's barrel aligned to the camera and its grip in the right hand.
+Both pass the finger-contact acceptance. The 1P hold is on the **camera-space** FP `Camera` socket, seeded from the
+calibrated `R_WeaponPoint` hand pose; both hands are IK'd to the gun. Reload/equip/fire/inspect switch back to
+`R_WeaponPoint` so the baked FP arm clip moves the gun and hands together. The 3P result is the torso-relative
+`MasterWeapon` socket with procedural two-hand IK.
 
 These are **hold** measurements (idle/ADS). Reload, equip and inspect intentionally move the hands and tilt the gun;
 validate those as animation transitions (barrel direction and hand travel over time), not against the idle grip
@@ -67,7 +69,7 @@ foregrip to perform the reload.
 
 ## Generic matrix (2026-12-10)
 
-The headless exporter (`tests/export/`) generated scenes for four agents and five weapon categories. The
+The headless exporter (`tests/export/`) generated scenes for five agents and seven weapon categories (18 scenes). The
 scenes use the shared `TP_Core_Idle` / `FP_Core_Rifle_Idle_Pose` clips, so the result tests the socket/hand calibration
 against different agent proportions and gun geometry, not a per-pair pose.
 
@@ -87,12 +89,33 @@ against different agent proportions and gun geometry, not a per-pair pose.
 `*` Sidearms are detected and held right-hand-only: the 1P left hand is not forced onto the pistol and the 3P left arm
 stays free. The right-hand/barrel checks apply; the left-hand foregrip criterion does not.
 
-The 1P calibration puts the **trigger** on the nearest right finger (not the gun root on the wrist), which fixed the
-sniper's longer trigger offset. When the rifle FP pose does not reach a long gun's foregrip, the 1P left-hand IK
-solves it for holds; reload/equip/inspect/fire clips disable that IK so the baked transition plays.
+All FP rows use the **`Camera`** socket for the hold; all TP rows use **`MasterWeapon`**. The 1P calibration puts the
+**trigger** on the nearest right finger (not the gun root on the wrist), which fixed the sniper's longer trigger
+offset. When the rifle FP pose does not reach a long gun's foregrip, the 1P left-hand IK solves it for holds;
+reload/equip/inspect/fire clips switch to `R_WeaponPoint` and disable the hold IK so the baked transition plays.
 
-Full results: `matrix-results.json`. Previews and blends:
+Additional scenes all pass: Tejo + Spectre Acrylic v3 (SMG), Tejo + Ares Alien Lv2 (LMG; level index 1 is 0-based),
+Brimstone + Vandal Gold, and Jett + Vandal v1/level 2. The v1 style returned no `StyleMaterials` (base material name),
+so that specific chroma asset needs investigation; the hold is valid. Melee Afterglow2 attaches to `R_WeaponPoint`;
+gun buddy 809 attaches to `Gun_Buddy` (`EQ_Melee_Afterglow2_Lv2_Skelmesh`, `GN_Buddies_Charm_809_Skelmesh`).
+
+Full results: `matrix-results.json` (18/18). Previews and blends:
 `F:\tests\Tejo_Primordium_Vandal\Gold_v3\` (Gold 1P/3P + `matrix\*.png`).
+
+## Per-action regression
+
+`regress_actions.py` opens the rebuilt 710-action blend, assigns every action slot, samples start/middle/end, checks
+finite pose matrices, re-solves the 3P hold for each hold action, and checks the trigger/foregrip at the calibrated
+start frame:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup `
+  --python tests/calibration/regress_actions.py
+```
+
+Result: **710 actions / 1077 frames / 69 calibrated hold checks / 0 pose failures / 0 contact failures**
+(`action-regression.json`). Relative aim/death/add clips are skipped from contact checks; the saved action-library
+blend is a static IK snapshot, while applying a hold action through the add-on re-solves the hold for that pose.
 
 ## Rebuild the matrix
 

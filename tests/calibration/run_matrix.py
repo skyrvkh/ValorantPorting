@@ -75,6 +75,7 @@ result = {
     "view": view,
     "agent": agent.name,
     "gun": gun.name,
+    "gun_socket": next((c.subtarget for c in gun.constraints if c.type == "CHILD_OF"), None),
     "materials": sorted(set(materials)),
     "report": report,
 }

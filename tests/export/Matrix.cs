@@ -22,7 +22,8 @@ internal static class MatrixExport
     private const string TpUpperPsa = @"C:\Users\WH04M1\AppData\Local\Temp\opencode\tejo-fixture\Assets\ShooterGame\Content\Characters\_Core\3P\Anims\0575_TP_Core_Idle_UB.psa";
     private const string FpPsa = @"C:\Users\WH04M1\AppData\Local\Temp\opencode\tejo-fixture\Assets\ShooterGame\Content\Characters\_Core\1P\Anims\Rifle\0363_FP_Core_Rifle_Idle_Pose.psa";
 
-    private record Pair(string Name, string AgentPackage, string AgentClass, string GunPackage, string GunClass, string ChromaPackage, string ChromaClass);
+    private record Pair(string Name, string AgentPackage, string AgentClass, string GunPackage, string GunClass,
+        string ChromaPackage, string ChromaClass, int Level = 4);
 
     private static readonly Pair[] Pairs =
     {
@@ -41,6 +42,18 @@ internal static class MatrixExport
         new("Tejo_JudgeCyberknight", "ShooterGame/Content/Characters/Cashew/Cashew_PrimaryAsset", "Cashew_PrimaryAsset_C",
             "ShooterGame/Content/Equippables/Guns/Shotguns/AutoShotgun/Cyberknight/AutoShotgun_Cyberknight_PrimaryAsset", "AutoShotgun_Cyberknight_PrimaryAsset_C",
             "ShooterGame/Content/Equippables/Guns/Shotguns/AutoShotgun/Cyberknight/Chromas/v3/AutoShotgun_Cyberknight_v3_PrimaryAsset", "AutoShotgun_Cyberknight_v3_PrimaryAsset_C"),
+        new("Tejo_SpectreAcrylic", "ShooterGame/Content/Characters/Cashew/Cashew_PrimaryAsset", "Cashew_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/SubMachineGuns/MP5/Acrylic/MP5_Acrylic_PrimaryAsset", "MP5_Acrylic_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/SubMachineGuns/MP5/Acrylic/Chromas/v3/MP5_Acrylic_v3_PrimaryAsset", "MP5_Acrylic_v3_PrimaryAsset_C"),
+        new("Tejo_AresAlienL1", "ShooterGame/Content/Characters/Cashew/Cashew_PrimaryAsset", "Cashew_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/HvyMachineGuns/HMG/Alien/HMG_Alien_PrimaryAsset", "HMG_Alien_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/HvyMachineGuns/HMG/Alien/Chromas/Standard/HMG_Alien_Standard_PrimaryAsset", "HMG_Alien_Standard_PrimaryAsset_C", 1),
+        new("Brimstone_VandalGold", "ShooterGame/Content/Characters/Sarge/Sarge_PrimaryAsset", "Sarge_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/Rifles/AK/Hellfire/AK_Hellfire_PrimaryAsset", "AK_Hellfire_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/Rifles/AK/Hellfire/Chromas/v3/AK_Hellfire_v3_PrimaryAsset", "AK_Hellfire_v3_PrimaryAsset_C"),
+        new("Jett_VandalV1L2", "ShooterGame/Content/Characters/Wushu/Wushu_PrimaryAsset", "Wushu_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/Rifles/AK/Hellfire/AK_Hellfire_PrimaryAsset", "AK_Hellfire_PrimaryAsset_C",
+            "ShooterGame/Content/Equippables/Guns/Rifles/AK/Hellfire/Chromas/v1/AK_Hellfire_v1_PrimaryAsset", "AK_Hellfire_v1_PrimaryAsset_C", 2),
     };
 
     private static UBlueprintGeneratedClass LoadClass(CUE4Parse.FileProvider.AbstractFileProvider provider, string package, string name)
@@ -48,6 +61,133 @@ internal static class MatrixExport
 
     private static UObject LoadPrimary(CUE4Parse.FileProvider.AbstractFileProvider provider, string package, string name)
         => LoadClass(provider, package, name)?.ClassDefaultObject.Load();
+
+    public static async Task<int> RunSpecial(CUE4ParseViewModel vm)
+    {
+        var provider = vm.Provider;
+        var assets = Assets;
+        var outDir = OutDir;
+        Directory.CreateDirectory(outDir);
+
+        var tejo = LoadPrimary(provider, "ShooterGame/Content/Characters/Cashew/Cashew_PrimaryAsset", "Cashew_PrimaryAsset_C");
+        var tejoCharacter = tejo.GetOrDefault<UObject>("Character");
+        var tejoCharacterAsset = tejoCharacter is UBlueprintGeneratedClass tejoCharacterClass
+            ? tejoCharacterClass.ClassDefaultObject.Load()
+            : tejoCharacter;
+        var agentData = await ExportData.Create(tejoCharacterAsset, EAssetType.Character, tejo,
+            new ExportChoices(null, ECharacterModels.FirstPerson | ECharacterModels.ThirdPerson), tejo);
+        agentData.Name = "Tejo Matrix Agent";
+        Console.WriteLine("SPECIAL_AGENT_PARTS " + agentData.Parts.Count);
+
+        var melee = LoadPrimary(provider, "ShooterGame/Content/Equippables/Melee/Afterglow2/Melee_Afterglow2_PrimaryAsset", "Melee_Afterglow2_PrimaryAsset_C");
+        var meleeChroma = LoadClass(provider, "ShooterGame/Content/Equippables/Melee/Afterglow2/Chromas/v3/Melee_Afterglow2_v3_PrimaryAsset", "Melee_Afterglow2_v3_PrimaryAsset_C");
+        var meleeData = await ExportData.Create(melee, EAssetType.Weapon, meleeChroma,
+            new ExportChoices(4, ECharacterModels.All), melee);
+        meleeData.Name = "Melee Afterglow2 v3";
+
+        var vand = LoadPrimary(provider, "ShooterGame/Content/Equippables/Guns/Rifles/AK/Hellfire/AK_Hellfire_PrimaryAsset", "AK_Hellfire_PrimaryAsset_C");
+        var gold = LoadClass(provider, "ShooterGame/Content/Equippables/Guns/Rifles/AK/Hellfire/Chromas/v3/AK_Hellfire_v3_PrimaryAsset", "AK_Hellfire_v3_PrimaryAsset_C");
+        var vandalData = await ExportData.Create(vand, EAssetType.Weapon, gold,
+            new ExportChoices(4, ECharacterModels.All), vand);
+        vandalData.Name = "Vandal Gold for Buddy";
+
+        var buddyBase = LoadPrimary(provider, "ShooterGame/Content/Equippables/Buddies/809/GunBuddy_809_PrimaryAsset", "GunBuddy_809_PrimaryAsset_C");
+        var buddyLv1 = LoadPrimary(provider, "ShooterGame/Content/Equippables/Buddies/809/GunBuddy_809_Lv1_PrimaryAsset", "GunBuddy_809_Lv1_PrimaryAsset_C");
+        foreach (var candidate in new[] { buddyBase, buddyLv1 })
+        {
+            if (candidate == null) continue;
+            Console.WriteLine("BUDDY_PROPS " + candidate.Name + " " + string.Join(",", candidate.Properties.Select(p => p.Name.Text)));
+            foreach (var key in new[] { "Charm", "EquippableCharm", "CharmAttachment", "CharmLevel" })
+            {
+                var value = candidate.GetOrDefault<UObject>(key);
+                Console.WriteLine("BUDDY_PROP " + key + " " + (value?.Name ?? "null") + " " + (value?.ExportType ?? "null"));
+                if (value is UBlueprintGeneratedClass valueClass)
+                {
+                    var valueCdo = valueClass.ClassDefaultObject.Load();
+                    Console.WriteLine("  BUDDY_CDO " + string.Join(",", valueCdo.Properties.Select(p => p.Name.Text)));
+                }
+            }
+        }
+        foreach (var export in provider.LoadPackageObjects("ShooterGame/Content/Equippables/Buddies/809/Gunbuddy_Attachment_809"))
+            Console.WriteLine("BUDDY_ATTACHMENT_EXPORT " + export.Name + " " + export.ExportType);
+        var charmAttachmentClass = buddyLv1?.GetOrDefault<UObject>("CharmAttachment") as UBlueprintGeneratedClass;
+        if (charmAttachmentClass != null)
+        {
+            var attachmentCdo = charmAttachmentClass.ClassDefaultObject.Load();
+            var attachmentCharm = attachmentCdo.GetOrDefault<UObject>("Charm");
+            Console.WriteLine("BUDDY_ATTACHMENT_CHARM " + (attachmentCharm?.Name ?? "null") + " " + (attachmentCharm?.ExportType ?? "null"));
+        }
+        var buddy = buddyLv1 ?? buddyBase;
+        var buddyData = await ExportData.Create(buddy, EAssetType.GunBuddy, buddy, null, buddy);
+        buddyData.Name = "GunBuddy 809";
+        Console.WriteLine("SPECIAL_BUDDY_PARTS " + buddyData.Parts.Count);
+
+        static Dictionary<string, object> ModelStep(object data, string socket, string target) => new()
+        {
+            ["AssetsRoot"] = Assets,
+            ["Data"] = data,
+            ["Settings"] = new BlenderExportSettings
+            {
+                ReorientBones = data is ValorantPorting.Export.ExportData { Type: "Character" },
+                SceneRole = "gun",
+                SceneTarget = target,
+                AnimationFilterKey = socket,
+            },
+        };
+
+        static Dictionary<string, object> IdleStep(string target) => new()
+        {
+            ["AssetsRoot"] = Assets,
+            ["Data"] = new Dictionary<string, object>
+            {
+                ["Name"] = "TP_Core_Idle", ["Type"] = "Animation", ["AnimationPath"] = TpPsa,
+                ["UpperAnimationPath"] = TpUpperPsa, ["Repeat"] = 1, ["Mode"] = "Replace",
+            },
+            ["Settings"] = new Dictionary<string, object> { ["SceneTarget"] = target },
+        };
+
+        foreach (var view in new[] { ("tp", "agent:TP"), ("fp", "agent:FP") })
+        {
+            var steps = new List<object>
+            {
+                new Dictionary<string, object> { ["AssetsRoot"] = assets, ["Data"] = agentData,
+                    ["Settings"] = new BlenderExportSettings { ReorientBones = true, FirstPersonCamera = view.Item1 == "fp",
+                        SceneRole = "agent", AnimationFilterKey = "agent|Characters/Cashew/|Cashew" } },
+                ModelStep(meleeData, "melee", view.Item2),
+                IdleStep(view.Item2),
+            };
+            var scene = new Dictionary<string, object>
+            {
+                ["AssetsRoot"] = assets,
+                ["Data"] = new Dictionary<string, object> { ["Name"] = "Melee Afterglow2 " + view.Item1.ToUpperInvariant(),
+                    ["Type"] = "Scene", ["Steps"] = steps },
+            };
+            File.WriteAllText(Path.Combine(outDir, "Melee_Afterglow2_" + view.Item1 + ".json"),
+                JsonConvert.SerializeObject(scene, Formatting.Indented));
+        }
+
+        var buddySteps = new List<object>
+        {
+            new Dictionary<string, object> { ["AssetsRoot"] = assets, ["Data"] = agentData,
+                ["Settings"] = new BlenderExportSettings { ReorientBones = true, SceneRole = "agent",
+                    AnimationFilterKey = "agent|Characters/Cashew/|Cashew" } },
+            new Dictionary<string, object> { ["AssetsRoot"] = assets, ["Data"] = vandalData,
+                ["Settings"] = new BlenderExportSettings { ReorientBones = false, SceneRole = "gun",
+                    SceneTarget = "agent:TP", AnimationFilterKey = "weapon|Equippables/Guns/Rifles/AK/|Primordium Vandal" } },
+            new Dictionary<string, object> { ["AssetsRoot"] = assets, ["Data"] = buddyData,
+                ["Settings"] = new BlenderExportSettings { ReorientBones = false, SceneRole = "ability", SceneTarget = "gun" } },
+            IdleStep("agent:TP"),
+        };
+        var buddyScene = new Dictionary<string, object>
+        {
+            ["AssetsRoot"] = assets,
+            ["Data"] = new Dictionary<string, object> { ["Name"] = "Tejo Vandal Buddy 809", ["Type"] = "Scene",
+                ["Steps"] = buddySteps },
+        };
+        File.WriteAllText(Path.Combine(outDir, "Buddy_809_tp.json"), JsonConvert.SerializeObject(buddyScene, Formatting.Indented));
+        Console.WriteLine("SPECIAL_WROTE melee and buddy scenes");
+        return 0;
+    }
 
     public static async Task<int> Run(CUE4ParseViewModel vm)
     {
@@ -82,7 +222,7 @@ internal static class MatrixExport
             var agentData = await ExportData.Create(characterAsset, EAssetType.Character, agentAsset,
                 new ExportChoices(null, ECharacterModels.FirstPerson | ECharacterModels.ThirdPerson), agentAsset);
             var gunData = await ExportData.Create(gunAsset, EAssetType.Weapon, chroma,
-                new ExportChoices(4, ECharacterModels.All), gunAsset);
+                new ExportChoices(pair.Level, ECharacterModels.All), gunAsset);
             agentData.Name = pair.Name + " Agent";
             gunData.Name = pair.Name + " Gun";
             Console.WriteLine("EXPORTED " + pair.Name + " agentParts=" + agentData.Parts.Count + " gunParts=" + gunData.Parts.Count);

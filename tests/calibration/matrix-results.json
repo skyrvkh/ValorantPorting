@@ -14,8 +14,15 @@
       "F:/tests/Tejo_Primordium_Vandal/Gold_v3/Tejo_Primordium_Gold_1P.blend",
       "F:/tests/Tejo_Primordium_Vandal/Gold_v3/Tejo_Primordium_Gold_3P.blend"
     ],
-    "gun_materials": ["AK_Hellfire_v3_MI", "RedDot_Hellfire_v3_MI"],
-    "standard_materials_present": false
+    "gun_materials": [
+      "AK_Hellfire_v3_MI",
+      "RedDot_Hellfire_v3_MI"
+    ],
+    "standard_materials_present": false,
+    "sockets": {
+      "1P": "Camera",
+      "3P": "MasterWeapon"
+    }
   },
   "scenes": [
     {
@@ -24,12 +31,15 @@
       "weapon": "AK_Hellfire",
       "view": "TP",
       "barrel_dot_forward": 0.99999,
-      "right_grip_m": 0.00008,
+      "right_grip_m": 8e-05,
       "right_bone": "R_Middle1",
       "left_grip_m": 0.00011,
       "left_bone": "L_Middle1",
-      "materials": ["AK_Hellfire_v3_MI"],
-      "pass": true
+      "materials": [
+        "AK_Hellfire_v3_MI"
+      ],
+      "pass": true,
+      "gun_socket": "MasterWeapon"
     },
     {
       "pair": "Jett + Vandal (Gold v3)",
@@ -37,12 +47,15 @@
       "weapon": "AK_Hellfire",
       "view": "FP",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.00000,
+      "right_grip_m": 0.0,
       "right_bone": "R_Index1",
       "left_grip_m": 0.00012,
       "left_bone": "L_Middle1",
-      "materials": ["AK_Hellfire_v3_MI"],
-      "pass": true
+      "materials": [
+        "AK_Hellfire_v3_MI"
+      ],
+      "pass": true,
+      "gun_socket": "Camera"
     },
     {
       "pair": "Raze + Phantom (Hellfire v3)",
@@ -50,12 +63,15 @@
       "weapon": "Carbine_Hellfire",
       "view": "TP",
       "barrel_dot_forward": 0.99999,
-      "right_grip_m": 0.00009,
+      "right_grip_m": 9e-05,
       "right_bone": "R_Middle1",
       "left_grip_m": 0.00016,
       "left_bone": "L_Middle1",
-      "materials": ["Carbine_Hellfire_v3_MI"],
-      "pass": true
+      "materials": [
+        "Carbine_Hellfire_v3_MI"
+      ],
+      "pass": true,
+      "gun_socket": "MasterWeapon"
     },
     {
       "pair": "Raze + Phantom (Hellfire v3)",
@@ -63,12 +79,15 @@
       "weapon": "Carbine_Hellfire",
       "view": "FP",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.00000,
+      "right_grip_m": 0.0,
       "right_bone": "R_Index1",
       "left_grip_m": 0.00028,
       "left_bone": "L_Middle1",
-      "materials": ["Carbine_Hellfire_v3_MI"],
-      "pass": true
+      "materials": [
+        "Carbine_Hellfire_v3_MI"
+      ],
+      "pass": true,
+      "gun_socket": "Camera"
     },
     {
       "pair": "KAY/O + Sheriff (Antares v3)",
@@ -78,11 +97,16 @@
       "barrel_dot_forward": 0.99999,
       "right_grip_m": 0.00011,
       "right_bone": "R_Middle1",
-      "left_grip_m": 0.15530,
+      "left_grip_m": 0.1553,
       "left_bone": "L_Ring1",
       "left_hand_applicable": false,
-      "materials": ["Revolver_Antares2_v3_MI", "Antares_Emissive_v3_1P_MI", "0_Antares_AK_IdleBeams_v3_MI"],
-      "pass": true
+      "materials": [
+        "Revolver_Antares2_v3_MI",
+        "Antares_Emissive_v3_1P_MI",
+        "0_Antares_AK_IdleBeams_v3_MI"
+      ],
+      "pass": true,
+      "gun_socket": "MasterWeapon"
     },
     {
       "pair": "KAY/O + Sheriff (Antares v3)",
@@ -90,13 +114,18 @@
       "weapon": "Revolver_Antares2",
       "view": "FP",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.00000,
+      "right_grip_m": 0.0,
       "right_bone": "R_Index1",
-      "left_grip_m": 0.48430,
+      "left_grip_m": 0.4843,
       "left_bone": "L_Hand",
       "left_hand_applicable": false,
-      "materials": ["Revolver_Antares2_v3_MI", "Antares_Emissive_v3_1P_MI", "0_Antares_AK_IdleBeams_v3_MI"],
-      "pass": true
+      "materials": [
+        "Revolver_Antares2_v3_MI",
+        "Antares_Emissive_v3_1P_MI",
+        "0_Antares_AK_IdleBeams_v3_MI"
+      ],
+      "pass": true,
+      "gun_socket": "Camera"
     },
     {
       "pair": "Tejo + Operator (Dragon Red)",
@@ -104,12 +133,15 @@
       "weapon": "BoltSniper_Dragon",
       "view": "TP",
       "barrel_dot_forward": 0.99999,
-      "right_grip_m": 0.00004,
+      "right_grip_m": 4e-05,
       "right_bone": "R_Middle1",
       "left_grip_m": 0.00011,
       "left_bone": "L_Middle1",
-      "materials": ["BoltSniper_Dragon_Red_MI"],
-      "pass": true
+      "materials": [
+        "BoltSniper_Dragon_Red_MI"
+      ],
+      "pass": true,
+      "gun_socket": "MasterWeapon"
     },
     {
       "pair": "Tejo + Operator (Dragon Red)",
@@ -117,12 +149,15 @@
       "weapon": "BoltSniper_Dragon",
       "view": "FP",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.00000,
+      "right_grip_m": 0.0,
       "right_bone": "R_Index1",
-      "left_grip_m": 0.00009,
+      "left_grip_m": 9e-05,
       "left_bone": "L_Middle1",
-      "materials": ["BoltSniper_Dragon_Red_MI"],
-      "pass": true
+      "materials": [
+        "BoltSniper_Dragon_Red_MI"
+      ],
+      "pass": true,
+      "gun_socket": "Camera"
     },
     {
       "pair": "Tejo + Judge (Cyberknight v3)",
@@ -130,12 +165,16 @@
       "weapon": "AutoShotgun_Cyberknight",
       "view": "TP",
       "barrel_dot_forward": 0.99999,
-      "right_grip_m": 0.00010,
+      "right_grip_m": 0.0001,
       "right_bone": "R_Middle1",
-      "left_grip_m": 0.00007,
+      "left_grip_m": 7e-05,
       "left_bone": "L_Middle1",
-      "materials": ["AutoShotgun_Cyberknight_v3_MI", "AutoShotgun_Cyberknight_Scrolling_v3_MI"],
-      "pass": true
+      "materials": [
+        "AutoShotgun_Cyberknight_v3_MI",
+        "AutoShotgun_Cyberknight_Scrolling_v3_MI"
+      ],
+      "pass": true,
+      "gun_socket": "MasterWeapon"
     },
     {
       "pair": "Tejo + Judge (Cyberknight v3)",
@@ -143,18 +182,222 @@
       "weapon": "AutoShotgun_Cyberknight",
       "view": "FP",
       "barrel_dot_forward": 1.0,
-      "right_grip_m": 0.00000,
+      "right_grip_m": 0.0,
       "right_bone": "R_Index1",
-      "left_grip_m": 0.00009,
+      "left_grip_m": 9e-05,
       "left_bone": "L_Middle1",
-      "materials": ["AutoShotgun_Cyberknight_v3_MI", "AutoShotgun_Cyberknight_Scrolling_v3_MI"],
+      "materials": [
+        "AutoShotgun_Cyberknight_v3_MI",
+        "AutoShotgun_Cyberknight_Scrolling_v3_MI"
+      ],
+      "pass": true,
+      "gun_socket": "Camera"
+    },
+    {
+      "pair": "Tejo + Spectre (Acrylic v3)",
+      "agent": "TP_Cashew_S0_Skelmesh_LOD0.ao",
+      "weapon": "MP5_Acrylic",
+      "view": "TP",
+      "gun_socket": "MasterWeapon",
+      "barrel_dot_forward": 0.999988317489624,
+      "right_grip_m": 9.747437614975395e-05,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00020511501806603892,
+      "left_bone": "L_Middle1",
+      "materials": [
+        "1P_Acrylic_Chroma_v3_Tritium_MI",
+        "MP5_Acrylic_v3_MI"
+      ],
       "pass": true
+    },
+    {
+      "pair": "Tejo + Spectre (Acrylic v3)",
+      "agent": "FP_Cashew_S0_Skelmesh_LOD0.ao",
+      "weapon": "MP5_Acrylic",
+      "view": "FP",
+      "gun_socket": "Camera",
+      "barrel_dot_forward": 1.0000000000000044,
+      "right_grip_m": 2.507870298580354e-07,
+      "right_bone": "R_Index1",
+      "left_grip_m": 0.00037433177821160984,
+      "left_bone": "L_Middle1",
+      "materials": [
+        "1P_Acrylic_Chroma_v3_Tritium_MI",
+        "MP5_Acrylic_v3_MI"
+      ],
+      "pass": true
+    },
+    {
+      "pair": "Tejo + Ares (Alien, level index 1 = Lv2)",
+      "agent": "TP_Cashew_S0_Skelmesh_LOD0.ao",
+      "weapon": "HMG_Alien",
+      "view": "TP",
+      "gun_socket": "MasterWeapon",
+      "barrel_dot_forward": 0.999988317489624,
+      "right_grip_m": 0.0004480043767821609,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00011778735950516669,
+      "left_bone": "L_Middle1",
+      "materials": [
+        "Alien_Minimap_MI",
+        "Blockout_Glass_Soft_MI",
+        "HMG_Alien_MI",
+        "Tritium_Red_MI"
+      ],
+      "pass": true,
+      "level_note": "ExportChoices level 1 is 0-based and selected the Lv2 mesh"
+    },
+    {
+      "pair": "Tejo + Ares (Alien, level index 1 = Lv2)",
+      "agent": "FP_Cashew_S0_Skelmesh_LOD0.ao",
+      "weapon": "HMG_Alien",
+      "view": "FP",
+      "gun_socket": "Camera",
+      "barrel_dot_forward": 1.0000000000000087,
+      "right_grip_m": 0.0005992384681199381,
+      "right_bone": "R_Index1",
+      "left_grip_m": 3.371140071825287e-05,
+      "left_bone": "L_Middle1",
+      "materials": [
+        "Alien_Minimap_MI",
+        "Blockout_Glass_Soft_MI",
+        "HMG_Alien_MI",
+        "Tritium_Red_MI"
+      ],
+      "pass": true,
+      "level_note": "ExportChoices level 1 is 0-based and selected the Lv2 mesh"
+    },
+    {
+      "pair": "Brimstone + Vandal (Gold v3)",
+      "agent": "TP_Sarge_S0_Skelmesh_LOD0.ao",
+      "weapon": "AK_Hellfire",
+      "view": "TP",
+      "gun_socket": "MasterWeapon",
+      "barrel_dot_forward": 0.9999884366989136,
+      "right_grip_m": 8.595022715141351e-05,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00010990200693418344,
+      "left_bone": "L_Middle1",
+      "materials": [
+        "AK_Hellfire_v3_MI"
+      ],
+      "pass": true
+    },
+    {
+      "pair": "Brimstone + Vandal (Gold v3)",
+      "agent": "FP_Sarge_S0_Skelmesh_LOD0.ao",
+      "weapon": "AK_Hellfire",
+      "view": "FP",
+      "gun_socket": "Camera",
+      "barrel_dot_forward": 1.000000000000005,
+      "right_grip_m": 1.2036781326982014e-07,
+      "right_bone": "R_Index1",
+      "left_grip_m": 0.0001382273478656285,
+      "left_bone": "L_Middle1",
+      "materials": [
+        "AK_Hellfire_v3_MI"
+      ],
+      "pass": true
+    },
+    {
+      "pair": "Jett + Vandal (v1, level index 2)",
+      "agent": "TP_Wushu_S0_Skelmesh_LOD0.ao",
+      "weapon": "AK_Hellfire",
+      "view": "TP",
+      "gun_socket": "MasterWeapon",
+      "barrel_dot_forward": 0.9999883770942688,
+      "right_grip_m": 8.370585085193815e-05,
+      "right_bone": "R_Middle1",
+      "left_grip_m": 0.00010561416412841622,
+      "left_bone": "L_Middle1",
+      "materials": [
+        "AK_Hellfire_MI"
+      ],
+      "pass": true,
+      "chroma_material_verified": false,
+      "note": "The v1 style asset provided no StyleMaterials; the hold/scene is valid but the base material name remained. Gold v3 and the other v3 skins verify the chroma path."
+    },
+    {
+      "pair": "Jett + Vandal (v1, level index 2)",
+      "agent": "FP_Wushu_S0_Skelmesh_LOD0.ao",
+      "weapon": "AK_Hellfire",
+      "view": "FP",
+      "gun_socket": "Camera",
+      "barrel_dot_forward": 0.9999999403953672,
+      "right_grip_m": 4.5331134954672185e-06,
+      "right_bone": "R_Index1",
+      "left_grip_m": 0.00012491552329280134,
+      "left_bone": "L_Middle1",
+      "materials": [
+        "AK_Hellfire_MI"
+      ],
+      "pass": true,
+      "chroma_material_verified": false,
+      "note": "The v1 style asset provided no StyleMaterials; the hold/scene is valid but the base material name remained. Gold v3 and the other v3 skins verify the chroma path."
     }
   ],
   "notes": [
     "All long guns use the trigger-to-finger correction and, where the rifle FP pose does not reach the foregrip, the 1P left-hand IK (Operator/Judge). Reload/equip/inspect/fire clips disable the left IK so the baked transition plays.",
     "Sidearms are detected from the mesh/filter (revolver/pistol/sidearm): the 1P left hand is not forced onto the pistol and the 3P left arm stays free. Only the right-hand/barrel checks apply.",
     "The 3P matrix uses the shared TP_Core_Idle; the 1P matrix uses FP_Core_Rifle_Idle_Pose. A weapon-specific 3P pistol pose is a polish item, not a socket failure.",
-    "The sniper uses the Dragon Red chroma (the Dragon skin has no v3); the shotgun uses Cyberknight v3. Gold v3 itself is verified in the separate Tejo/Vandal blends."
-  ]
+    "The sniper uses the Dragon Red chroma (the Dragon skin has no v3); the shotgun uses Cyberknight v3. Gold v3 itself is verified in the separate Tejo/Vandal blends.",
+    "The 1P hold scenes use the FP Camera bone (camera-space). Transition clips switch the gun back to R_WeaponPoint so the baked FP arm motion moves the gun and hands together; the hold IK is disabled during those clips.",
+    "The matrix now covers 5 agents and 7 weapon categories (18 scenes) plus melee and gun-buddy attachment. The Vandal v1 level variant exposed a style-material fallback, recorded separately; Gold v3 and the other v3 skins are verified."
+  ],
+  "sockets": {
+    "FP": "Camera (camera-space hold; reload/equip/fire/inspect switch to R_WeaponPoint)",
+    "TP": "MasterWeapon (torso-relative, plus two-hand IK)"
+  },
+  "coverage": {
+    "agents": 5,
+    "agent_names": [
+      "Tejo (Cashew)",
+      "Jett (Wushu)",
+      "Raze (Clay)",
+      "KAY/O (Grenadier)",
+      "Brimstone (Sarge)"
+    ],
+    "weapon_categories": [
+      "Vandal (rifle)",
+      "Phantom (rifle)",
+      "Sheriff (sidearm)",
+      "Operator (sniper)",
+      "Judge (shotgun)",
+      "Spectre (SMG)",
+      "Ares (LMG)"
+    ],
+    "scenes": 18,
+    "special": [
+      "melee (Afterglow2) attached to R_WeaponPoint",
+      "gun buddy 809 attached to Gun_Buddy"
+    ],
+    "chromas_levels": [
+      "Gold v3",
+      "Phantom v3",
+      "Sheriff v3",
+      "Spectre v3",
+      "Judge v3",
+      "Operator Red",
+      "Ares Standard Lv2",
+      "Vandal v1 (style fallback)"
+    ]
+  },
+  "special": {
+    "melee": {
+      "scene": "Melee_Afterglow2_tp.json",
+      "object": "EQ_Melee_Afterglow2_Lv2_Skelmesh_LOD0.ao",
+      "target": "TP_Cashew_S0_Skelmesh_LOD0.ao",
+      "bone": "R_WeaponPoint",
+      "preview": "Gold_v3/matrix/Melee_Afterglow2_tp.png",
+      "pass": true
+    },
+    "buddy": {
+      "scene": "Buddy_809_tp.json",
+      "object": "GN_Buddies_Charm_809_Skelmesh_LOD0.ao",
+      "target": "GN_AK_Hellfire_Skelmesh_LOD0.ao",
+      "bone": "Gun_Buddy",
+      "preview": "Gold_v3/matrix/Buddy_809_tp.png",
+      "pass": true
+    }
+  }
 }
