@@ -120,7 +120,8 @@ public static class UedbMappings
         {
             var before = LoadedVersion;
             AppLog.Warning("A game file couldn't be read: checking local mappings and uedb.dev (Valorant may have been updated)...");
-            var path = await ResolveMappingsAsync(mappingsDir, AppSettings.Current.ArchivePath);
+            var paksDirectory = AppSettings.Current?.ArchivePath;
+            var path = await ResolveMappingsAsync(mappingsDir, paksDirectory);
             var reached = LoadedVersion != null && !LoadedVersion.EndsWith(".usmap", StringComparison.OrdinalIgnoreCase);
             string message;
             if (path != null && reached && LoadedVersion != before)
